@@ -201,7 +201,7 @@ Field ids are discovered, not hard-coded: the Team field is the custom field who
 ```
 asks(
   id               VARCHAR(36) PRIMARY KEY,
-  created_at       BIGINT NOT NULL,
+  created_at       VARCHAR(30) NOT NULL,   -- ISO 8601 UTC, as in Earshot
   asker_account_id VARCHAR(128) NOT NULL,
   my_team_id       VARCHAR(64) NOT NULL,
   other_team_id    VARCHAR(64) NOT NULL,
@@ -211,8 +211,8 @@ asks(
   recipient_account_id VARCHAR(128),
   comment_id       VARCHAR(32) NOT NULL,
   status           VARCHAR(16) NOT NULL,   -- open | answered | resolved | stale
-  answered_at      BIGINT,
-  resolved_at      BIGINT,
+  answered_at      VARCHAR(30),
+  resolved_at      VARCHAR(30),
   is_demo          BOOLEAN NOT NULL DEFAULT FALSE
 )
 ```
@@ -236,7 +236,7 @@ For `blocking` and `their_epic_our_child` seams (they wait on us) the action is 
 
 ### Hourly check (as the app, Jira REST only)
 
-For each open or stale ask:
+For each ask that is not resolved (open, stale or answered, so an answered ask can still become resolved):
 - `resolved` when the item we waited on is done, or the link or parent is gone;
 - else `answered` when, after the ask, someone other than the asker commented on that item, or its status
   or assignee changed;
@@ -259,9 +259,10 @@ two answered asks shows "Not enough asks yet".
   count of distinct blocks pairs. If they differ, the header says, for example,
   "Graph sees 7 of 9 cross-team links. New links take about a minute; older links may not be synced."
   Epic-child seams are not part of the coverage count.
-- Access: if REST finds issues with this team's Team value but every graph query returns zero rows, the page
-  says "The graph has no data for this team yet. It may still be syncing, or the app may lack access."
-  Otherwise an empty result says "No seams for this team."
+- Access: if the REST coverage check finds cross-team blocks links for this team but every graph query returns
+  zero rows, the page says "The graph has no data for this team yet. It may still be syncing, or the app may
+  lack access." Otherwise an empty result says "No seams for this team." (A team with issues but no cross-team
+  links is not a graph problem, so the check uses links, not issues.)
 
 ## 10. Choosing who to ask
 
@@ -353,9 +354,10 @@ project's screens, fall back to `overrideScreenSecurity=true` as the app, which 
   2. A separate copy app id for the Marketplace listing, so the judges' installation link keeps working.
      `scripts/use-app-id.mjs` switches the manifest's app id before a deploy.
 - Persisted queries are registered once per app id (both environments of one app id share them).
-- Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `manage:jira-project` (demo project),
-  `storage:app`, `read:graph:user:atlassian`, `read:graph:team:atlassian`, `read:graph:issue:jira`,
-  `read:graph:project:jira`; `manage:jira-configuration` only if the screen fallback in section 13 is needed.
+- Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `storage:app`, `read:graph:user:atlassian`,
+  `read:graph:team:atlassian`, `read:graph:issue:jira`, and `manage:jira-configuration` for the demo project
+  (Earshot found that project create and delete as the app need it; `manage:jira-project` answered 401).
+  No query reads Jira spaces, so `read:graph:project:jira` is not requested.
 - Installing needs an organization admin. Judges are admins of their sites.
 - No egress and no external model, so the app qualifies for Runs on Atlassian.
 - Devpost: category Apps for Software Teams, bonus Teamwork Graph, Marketplace field gets the listing link or
