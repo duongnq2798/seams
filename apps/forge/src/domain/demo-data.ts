@@ -21,6 +21,9 @@ export interface DemoLink {
 }
 
 export const DEMO_PROJECT_NAME = 'Seams demo';
+/** A project in the Jira trash keeps its name as well as its key, so later demos add the key. */
+export const demoProjectName = (key: string): string =>
+  key === DEMO_KEYS[0] ? DEMO_PROJECT_NAME : `${DEMO_PROJECT_NAME} ${key}`;
 /** Keys tried in order; a project in the Jira trash still holds its key. */
 export const DEMO_KEYS = ['SEAM', 'SEAMA', 'SEAMB', 'SEAMC', 'SEAMD', 'SEAME'] as const;
 export const DEMO_SLOTS = 4;

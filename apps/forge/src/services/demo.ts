@@ -5,10 +5,10 @@ import {
   DEMO_ISSUES,
   DEMO_KEYS,
   DEMO_LINKS,
-  DEMO_PROJECT_NAME,
   DEMO_SLOTS,
   type DemoIssue,
   type DemoLink,
+  demoProjectName,
   slotTeam,
 } from '../domain/demo-data';
 import { DEMO_STAGES, type DemoStage, type DemoState } from '../domain/demo-state';
@@ -152,7 +152,7 @@ async function advance(state: DemoState, d: Deps, members: Map<string, Member[]>
       if (!(await d.demo.keyTaken(state.projectKey))) {
         await d.demo.createProject({
           key: state.projectKey,
-          name: DEMO_PROJECT_NAME,
+          name: demoProjectName(state.projectKey),
           leadAccountId: state.leadAccountId,
         });
       }

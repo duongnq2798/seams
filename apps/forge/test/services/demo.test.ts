@@ -59,6 +59,11 @@ describe('Load demo', () => {
     });
     const status = await finish(f);
     expect(status).toMatchObject({ phase: 'ready', projectKey: 'SEAMA', done: DEMO_TOTAL });
+    // Live: a project in the Jira trash keeps its name too, so a second demo needs its own name.
+    expect(ops(f, 'createProject')[0]?.args[0]).toMatchObject({
+      key: 'SEAMA',
+      name: 'Seams demo SEAMA',
+    });
     expect(status.teams).toEqual(['Team Echo', 'Team Nova', 'Team Orbit', 'Team Pulse']);
     expect(ops(f, 'createProject')).toHaveLength(1);
     expect(ops(f, 'createIssues').map((c) => (c.args[1] as unknown[]).length)).toEqual([2, 22]);
