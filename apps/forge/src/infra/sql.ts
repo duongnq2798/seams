@@ -1,0 +1,147 @@
+import type { AskRecord, AskStatus, SeamKind } from '@seams/core';
+import type { AskStore } from '../ports';
+
+export interface SqlRunner {
+  rows(statement: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
+  /** Returns the number of affected rows. */
+  run(statement: string, params?: unknown[]): Promise<number>;
+}
+
+/** Append only: never edit a migration that has been deployed. Times are ISO text. */
+export const MIGRATIONS: readonly (readonly [string, string])[] = [
+  [
+    'v001_create_ask',
+    `CREATE TABLE IF NOT EXISTS ask (
+      id VARCHAR(36) NOT NULL PRIMARY KEY,
+      created_at VARCHAR(30) NOT NULL,
+      asker_account_id VARCHAR(128) NOT NULL,
+      my_team_id VARCHAR(64) NOT NULL,
+      other_team_id VARCHAR(64) NOT NULL,
+      kind VARCHAR(32) NOT NULL,
+      my_issue_key VARCHAR(32) NOT NULL,
+      their_issue_key VARCHAR(32) NOT NULL,
+      recipient_account_id VARCHAR(128) NULL,
+      comment_id VARCHAR(32) NOT NULL,
+      status VARCHAR(16) NOT NULL,
+      answered_at VARCHAR(30) NULL,
+      resolved_at VARCHAR(30) NULL,
+      is_demo BOOLEAN NOT NULL DEFAULT FALSE
+    )`,
+  ],
+  ['v002_index_ask_team', 'CREATE INDEX idx_ask_team ON ask (my_team_id, created_at)'],
+  ['v003_index_ask_pair', 'CREATE INDEX idx_ask_pair ON ask (my_issue_key, their_issue_key)'],
+  ['v004_index_ask_status', 'CREATE INDEX idx_ask_status ON ask (status)'],
+];
+
+const COLUMNS = [
+  'id',
+  'created_at',
+  'asker_account_id',
+  'my_team_id',
+  'other_team_id',
+  'kind',
+  'my_issue_key',
+  'their_issue_key',
+  'recipient_account_id',
+  'comment_id',
+  'status',
+  'answered_at',
+  'resolved_at',
+  'is_demo',
+] as const;
+
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+const maybe = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
+
+export function askOf(row: Record<string, unknown>): AskRecord {
+  return {
+    id: text(row.id),
+    createdAt: text(row.created_at),
+    askerAccountId: text(row.asker_account_id),
+    myTeamId: text(row.my_team_id),
+    otherTeamId: text(row.other_team_id),
+    kind: text(row.kind) as SeamKind,
+    myIssueKey: text(row.my_issue_key),
+    theirIssueKey: text(row.their_issue_key),
+    recipientAccountId: maybe(row.recipient_account_id),
+    commentId: text(row.comment_id),
+    status: text(row.status) as AskStatus,
+    answeredAt: maybe(row.answered_at),
+    resolvedAt: maybe(row.resolved_at),
+    isDemo: row.is_demo === true || Number(row.is_demo) === 1,
+  };
+}
+
+export class SqlAskStore implements AskStore {
+  constructor(
+    private readonly sql: SqlRunner,
+    private readonly ready: () => Promise<void>,
+  ) {}
+
+  async insert(ask: AskRecord): Promise<void> {
+    await this.ready();
+    await this.sql.run(
+      `INSERT INTO ask (${COLUMNS.join(', ')}) VALUES (${COLUMNS.map(() => '?').join(', ')})`,
+      [
+        ask.id,
+        ask.createdAt,
+        ask.askerAccountId,
+        ask.myTeamId,
+        ask.otherTeamId,
+        ask.kind,
+        ask.myIssueKey,
+        ask.theirIssueKey,
+        ask.recipientAccountId,
+        ask.commentId,
+        ask.status,
+        ask.answeredAt,
+        ask.resolvedAt,
+        ask.isDemo,
+      ],
+    );
+  }
+
+  async forTeam(myTeamId: string, sinceIso: string): Promise<AskRecord[]> {
+    await this.ready();
+    const rows = await this.sql.rows(
+      'SELECT * FROM ask WHERE my_team_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 500',
+      [myTeamId, sinceIso],
+    );
+    return rows.map(askOf);
+  }
+
+  async forPair(myIssueKey: string, theirIssueKey: string): Promise<AskRecord[]> {
+    await this.ready();
+    const rows = await this.sql.rows(
+      'SELECT * FROM ask WHERE my_issue_key = ? AND their_issue_key = ? ORDER BY created_at DESC LIMIT 20',
+      [myIssueKey, theirIssueKey],
+    );
+    return rows.map(askOf);
+  }
+
+  async unresolved(): Promise<AskRecord[]> {
+    await this.ready();
+    const rows = await this.sql.rows(
+      "SELECT * FROM ask WHERE status IN ('open', 'answered', 'stale') ORDER BY created_at LIMIT 200",
+    );
+    return rows.map(askOf);
+  }
+
+  async update(
+    id: string,
+    change: { status: AskStatus; answeredAt: string | null; resolvedAt: string | null },
+  ): Promise<void> {
+    await this.ready();
+    await this.sql.run('UPDATE ask SET status = ?, answered_at = ?, resolved_at = ? WHERE id = ?', [
+      change.status,
+      change.answeredAt,
+      change.resolvedAt,
+      id,
+    ]);
+  }
+
+  async deleteOlderThan(iso: string): Promise<number> {
+    await this.ready();
+    return this.sql.run('DELETE FROM ask WHERE created_at < ?', [iso]);
+  }
+}
