@@ -26,3 +26,15 @@ Developer console → Seams → Distribution → Edit:
 - Install this app onto: Jira.
 
 Console answers: "Distribution controls updated", then "Congratulations, you are ready to share". The installation link (signed, Jira) is in `README.md` and `JUDGES.md`. Opened in a new tab, it shows Atlassian's install screen for Seams by the admin (Seams), with Get app; not installed on the development site.
+
+## Step 4: public repository (14 Dec 2026, approved in chat)
+
+```
+$ gh repo create seams --public --source . --remote origin --push --description "..."
+https://github.com/duongnq2798/seams
+ * [new branch]      HEAD -> main
+$ gh run list --limit 1
+ci  completed  success  (run 49243558366)
+```
+
+Before the push, the whole history (50 commits) was scanned for site hostnames, personal email domains, Windows user paths, the admin's name and API key shapes: no matches. The repository is public with issues on; `PRIVACY.md` on `main` answers 200, so the support and privacy links given in the Distribution form now resolve. `docs/marketplace/listing.md` carries the repository URL.
