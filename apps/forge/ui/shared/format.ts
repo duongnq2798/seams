@@ -1,0 +1,124 @@
+import type { SeamKind } from '@seams/core';
+import { SIGNATURE } from '../../src/domain/adf';
+import { NOT_RECORDED } from '../../src/services/errors';
+import type { AskView, ContactView, Coverage, PageState, SeamView } from '../../src/services/page';
+
+const DAY = 86_400_000;
+
+export function ageText(sinceIso: string | null, nowMs: number): string {
+  if (!sinceIso) return 'unknown';
+  const minutes = Math.floor(Math.max(0, nowMs - Date.parse(sinceIso)) / 60_000);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+}
+
+export function durationText(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours}h`;
+  return `${Math.round(hours / 24)}d`;
+}
+
+export function askText(ask: AskView | null, nowMs: number): string {
+  if (!ask) return 'Not asked';
+  switch (ask.status) {
+    case 'open':
+      return `Asked ${ageText(ask.createdAt, nowMs)} ago`;
+    case 'stale':
+      return `No reply for ${ageText(ask.createdAt, nowMs)}`;
+    case 'answered':
+      return 'Answered';
+    case 'resolved':
+      return 'Resolved';
+  }
+}
+
+/** The same item pair can be asked again 24 hours after the last ask (spec section 8). */
+export const ASK_AGAIN_MS = DAY;
+
+export function askButton(
+  ask: AskView | null,
+  nowMs: number,
+): { label: string; disabled: boolean } {
+  if (ask && nowMs - Date.parse(ask.createdAt) < ASK_AGAIN_MS) {
+    return { label: `Asked ${ageText(ask.createdAt, nowMs)} ago`, disabled: true };
+  }
+  return { label: 'Ask', disabled: false };
+}
+
+export function coverageText(c: Coverage | null): string {
+  if (!c) return '';
+  if (c.truncated) return `Graph sees ${c.graph} of at least ${c.jira} cross-team links`;
+  if (c.graph > c.jira) return `Graph sees ${c.graph} cross-team links`;
+  if (c.graph === c.jira) return `Graph sees all ${c.jira} cross-team links`;
+  return `Graph sees ${c.graph} of ${c.jira} cross-team links`;
+}
+
+export const COVERAGE_HELP =
+  "Seams counts this team's open blocks links to other teams' work in Jira (the first 100) and compares them with what the Teamwork Graph returns. New links take about a minute to reach the graph; older links may not be synced yet. Epic and child links are not counted.";
+
+export function updatedText(builtAtIso: string, nowMs: number): string {
+  return nowMs - Date.parse(builtAtIso) < 60_000
+    ? 'updated just now'
+    : `updated ${ageText(builtAtIso, nowMs)} ago`;
+}
+
+export const KIND_LABEL: Record<SeamKind, string> = {
+  blocked_by: 'Blocks',
+  blocking: 'Blocks',
+  our_epic_their_child: 'Epic child',
+  their_epic_our_child: 'Epic child',
+};
+
+/** The second line of a seam row: how the two items are tied, from our side. */
+export function relationText(seam: Pick<SeamView, 'kind' | 'mineKey' | 'theirsKey'>): string {
+  switch (seam.kind) {
+    case 'blocked_by':
+      return `Blocks our ${seam.mineKey}`;
+    case 'blocking':
+      return `Blocks their ${seam.theirsKey}`;
+    case 'our_epic_their_child':
+      return `Child of our epic ${seam.mineKey}`;
+    case 'their_epic_our_child':
+      return `Parent of our ${seam.mineKey}`;
+  }
+}
+
+export function contactText(c: ContactView): string {
+  return c.name ? `Ask ${c.name} · ${c.reason}` : c.reason;
+}
+
+/** The ask comment as plain text, the way `askAdf` builds it. */
+export function previewText(name: string, message: string): string {
+  const [first = '', ...rest] = message.split('\n').map((line) => line.trimEnd());
+  return [`Hi @${name}${first ? `, ${first}` : ','}`, ...rest, SIGNATURE].join('\n');
+}
+
+export type Tone = 'neutral' | 'amber' | 'red';
+
+/** Under 2 days neutral, 2 to 5 days amber, over 5 days red (spec section 11). */
+export function waitTone(sinceIso: string | null, nowMs: number): Tone {
+  if (!sinceIso) return 'neutral';
+  const days = (nowMs - Date.parse(sinceIso)) / DAY;
+  if (days > 5) return 'red';
+  if (days >= 2) return 'amber';
+  return 'neutral';
+}
+
+export const STATE_TEXT: Partial<Record<PageState, string>> = {
+  no_team: 'You are not in any team yet. Join a team in Atlassian Teams to see its seams.',
+  no_seams:
+    "No seams for this team. When its work blocks, or waits on, another team's work, it shows here. To try Seams, a Jira admin can load demo data in Settings → Apps → Seams.",
+  graph_empty:
+    'The graph has no data for this team yet. It may still be syncing, or the app may lack access.',
+};
+
+export function seamTags(seam: { unowned: boolean; statusKnown: boolean }): string[] {
+  return [...(seam.unowned ? ['Unowned'] : []), ...(seam.statusKnown ? [] : ['Status unknown'])];
+}
+
+/** The comment already went out, so the dialog must not offer Send again. */
+export const endsDialog = (message: string): boolean => message === NOT_RECORDED;

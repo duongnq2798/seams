@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { NOT_RECORDED } from '../../src/services/errors';
-import { ageText, askText, coverageText, endsDialog, seamTags } from '../../ui/page/format';
+import {
+  ageText,
+  askButton,
+  askText,
+  contactText,
+  coverageText,
+  durationText,
+  endsDialog,
+  previewText,
+  relationText,
+  seamTags,
+  updatedText,
+  waitTone,
+} from '../../ui/shared/format';
 
 const NOW = Date.parse('2026-12-14T10:00:00.000Z');
 
@@ -25,19 +38,6 @@ describe('format', () => {
     );
   });
 
-  it('writes the coverage line', () => {
-    expect(coverageText({ graph: 7, jira: 9, truncated: false })).toBe(
-      'Graph sees 7 of 9 cross-team links. New links take about a minute; older links may not be synced.',
-    );
-    expect(coverageText({ graph: 3, jira: 3, truncated: false })).toBe(
-      'Graph sees all 3 cross-team links.',
-    );
-    expect(coverageText({ graph: 3, jira: 100, truncated: true })).toBe(
-      'Graph sees 3 of at least 100 cross-team links.',
-    );
-    expect(coverageText(null)).toBe('');
-  });
-
   it('tags unowned and unknown-status seams', () => {
     expect(seamTags({ unowned: true, statusKnown: true })).toEqual(['Unowned']);
     expect(seamTags({ unowned: false, statusKnown: false })).toEqual(['Status unknown']);
@@ -47,5 +47,79 @@ describe('format', () => {
   it('ends the ask dialog when the comment already went out', () => {
     expect(endsDialog(NOT_RECORDED)).toBe(true);
     expect(endsDialog('Pick someone from the list.')).toBe(false);
+  });
+  it('never claims the graph sees all links when the counts differ', () => {
+    expect(coverageText(null)).toBe('');
+    expect(coverageText({ graph: 7, jira: 9, truncated: false })).toBe(
+      'Graph sees 7 of 9 cross-team links',
+    );
+    expect(coverageText({ graph: 3, jira: 3, truncated: false })).toBe(
+      'Graph sees all 3 cross-team links',
+    );
+    expect(coverageText({ graph: 4, jira: 2, truncated: false })).toBe(
+      'Graph sees 4 cross-team links',
+    );
+    expect(coverageText({ graph: 5, jira: 100, truncated: true })).toBe(
+      'Graph sees 5 of at least 100 cross-team links',
+    );
+  });
+
+  it('disables Ask for a day after an ask', () => {
+    expect(askButton(null, NOW)).toEqual({ label: 'Ask', disabled: false });
+    expect(askButton({ status: 'open', createdAt: '2026-12-14T07:00:00.000Z' }, NOW)).toEqual({
+      label: 'Asked 3h ago',
+      disabled: true,
+    });
+    expect(askButton({ status: 'stale', createdAt: '2026-12-12T10:00:00.000Z' }, NOW)).toEqual({
+      label: 'Ask',
+      disabled: false,
+    });
+  });
+
+  it('says how fresh the page is', () => {
+    expect(updatedText('2026-12-14T09:59:40.000Z', NOW)).toBe('updated just now');
+    expect(updatedText('2026-12-14T09:57:00.000Z', NOW)).toBe('updated 3m ago');
+  });
+
+  it('describes each relation from our side', () => {
+    const s = { mineKey: 'APP-1', theirsKey: 'API-2' };
+    expect(relationText({ ...s, kind: 'blocked_by' })).toBe('Blocks our APP-1');
+    expect(relationText({ ...s, kind: 'blocking' })).toBe('Blocks their API-2');
+    expect(relationText({ ...s, kind: 'our_epic_their_child' })).toBe('Child of our epic APP-1');
+    expect(relationText({ ...s, kind: 'their_epic_our_child' })).toBe('Parent of our APP-1');
+  });
+
+  it('names the suggested contact when there is one', () => {
+    expect(contactText({ accountId: 'a', name: 'Alana', reason: 'Assigned to API-39' })).toBe(
+      'Ask Alana · Assigned to API-39',
+    );
+    expect(
+      contactText({
+        accountId: null,
+        name: null,
+        reason: 'No assignee. Pick someone from Team Echo.',
+      }),
+    ).toBe('No assignee. Pick someone from Team Echo.');
+  });
+
+  it('previews the comment the way Jira will show it', () => {
+    expect(previewText('Alana', 'Line one\nLine two')).toBe(
+      'Hi @Alana, Line one\nLine two\n(sent with Seams)',
+    );
+    expect(previewText('Alana', '')).toBe('Hi @Alana,\n(sent with Seams)');
+  });
+
+  it('colors a wait by its age', () => {
+    expect(waitTone(null, NOW)).toBe('neutral');
+    expect(waitTone('2026-12-13T10:00:00.000Z', NOW)).toBe('neutral');
+    expect(waitTone('2026-12-12T10:00:00.000Z', NOW)).toBe('amber');
+    expect(waitTone('2026-12-09T10:00:00.000Z', NOW)).toBe('amber');
+    expect(waitTone('2026-12-08T10:00:00.000Z', NOW)).toBe('red');
+  });
+
+  it('writes durations', () => {
+    expect(durationText(30 * 60_000)).toBe('30m');
+    expect(durationText(5 * 3_600_000)).toBe('5h');
+    expect(durationText(3 * 86_400_000)).toBe('3d');
   });
 });

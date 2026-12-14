@@ -1,47 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { PageData, SeamView } from '../../src/services/page';
-import { AskDialog } from './AskDialog';
-import { call } from './api';
-import { ageText, askText, coverageText, KIND_LABEL, STATE_TEXT, seamTags } from './format';
-
-function SeamRow({ seam, onAsk, now }: { seam: SeamView; onAsk?: () => void; now: number }) {
-  const [why, setWhy] = useState(false);
-  return (
-    <li className="seam">
-      <div className="row">
-        <strong>{seam.weWait ? seam.theirsKey : seam.mineKey}</strong>
-        <span className="tag">{KIND_LABEL[seam.kind]}</span>
-        <span>{seam.otherTeam.name}</span>
-        <span className="muted">waiting {ageText(seam.since, now)}</span>
-        {seamTags(seam).map((tag) => (
-          <span key={tag} className="tag warn">
-            {tag}
-          </span>
-        ))}
-        <span className="muted">{seam.weWait ? askText(seam.ask, now) : ''}</span>
-      </div>
-      <div className="row">
-        <span className="muted">
-          {seam.weWait
-            ? `Blocks our ${seam.mineKey}`
-            : `Our ${seam.mineKey} holds up ${seam.theirsKey}`}
-          {seam.contact ? ` · ${seam.contact.name ?? ''} ${seam.contact.reason}` : ''}
-        </span>
-      </div>
-      <div className="row">
-        {onAsk && (
-          <button type="button" className="primary" onClick={onAsk}>
-            Ask
-          </button>
-        )}
-        <button type="button" onClick={() => setWhy(!why)} aria-expanded={why}>
-          Why
-        </button>
-      </div>
-      {why && <p className="path">{seam.path.join(' → ')}</p>}
-    </li>
-  );
-}
+import type { PageData } from '../../src/services/page';
+import { AskDialog } from '../shared/AskDialog';
+import { call } from '../shared/api';
+import { coverageText, STATE_TEXT } from '../shared/format';
+import { SeamRow } from '../shared/SeamRow';
 
 export function App() {
   const [page, setPage] = useState<PageData | null>(null);
@@ -99,7 +61,7 @@ export function App() {
       {waiting.length > 0 && (
         <section>
           <h2>Waiting on other teams</h2>
-          <ul>
+          <ul className="seams">
             {waiting.map((s) => (
               <SeamRow key={s.id} seam={s} now={now} onAsk={() => setAsking(s.id)} />
             ))}
@@ -109,7 +71,7 @@ export function App() {
       {theirs.length > 0 && (
         <section>
           <h2>Other teams waiting on us</h2>
-          <ul>
+          <ul className="seams">
             {theirs.map((s) => (
               <SeamRow key={s.id} seam={s} now={now} />
             ))}

@@ -13,5 +13,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["page", "vite.config.ts"]
+  "include": ["page", "panel", "admin", "shared", "vite.config.ts"]
 }
