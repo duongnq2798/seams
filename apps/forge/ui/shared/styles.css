@@ -388,3 +388,180 @@ ul.seams {
     animation: none !important;
   }
 }
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  margin-top: 20px;
+}
+@media (max-width: 880px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.map {
+  margin: 0;
+}
+.map-canvas {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 1 / 1;
+}
+.map-canvas svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.edge {
+  stroke: var(--s-neutral);
+  stroke-linecap: round;
+  opacity: 0.5;
+  transition: opacity 120ms ease;
+}
+.edge-amber {
+  stroke: var(--s-amber);
+  opacity: 0.8;
+}
+.edge-red {
+  stroke: var(--s-red);
+  opacity: 0.85;
+}
+.edge-dashed {
+  stroke-dasharray: 6 6;
+}
+.edge-selected {
+  opacity: 1;
+}
+.hub {
+  fill: var(--s-sunken);
+  stroke: var(--s-stitch);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.hub-label {
+  max-width: 96px;
+  font-weight: 650;
+  line-height: 18px;
+  text-align: center;
+}
+button.node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 112px;
+  max-width: 140px;
+  padding: 6px 10px;
+  border: 1px solid var(--s-border);
+  border-radius: 8px;
+  background: var(--s-overlay);
+  line-height: 18px;
+}
+button.node:hover {
+  border-color: var(--s-stitch);
+  background: var(--s-overlay);
+}
+button.node[aria-pressed="true"] {
+  border-color: var(--s-brand);
+  background: var(--s-selected);
+}
+.node-name {
+  max-width: 120px;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-counts {
+  color: var(--s-subtle);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.overflow-chip {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--s-chip-bg);
+  color: var(--s-subtle);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  color: var(--s-subtle);
+  font-size: 12px;
+}
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-top: 3px solid var(--s-neutral);
+}
+.swatch-amber {
+  border-top-color: var(--s-amber);
+}
+.swatch-red {
+  border-top-color: var(--s-red);
+}
+.swatch-dashed {
+  border-top-style: dashed;
+}
+.map-hint {
+  align-self: center;
+  max-width: 320px;
+}
+.pair {
+  padding: 16px 20px;
+  border: 1px solid var(--s-border);
+  border-radius: 8px;
+}
+.pair-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 16px 0 20px;
+}
+.stat dt {
+  color: var(--s-subtle);
+  font-size: 12px;
+}
+.stat dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.stat dd .muted {
+  font-size: 13px;
+  font-weight: 400;
+}
+.history {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 13px;
+}
+.history li {
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--s-border);
+}
+.history .when {
+  margin-left: auto;
+  color: var(--s-subtlest);
+  font-variant-numeric: tabular-nums;
+}
