@@ -1,6 +1,6 @@
 # Devpost submission draft: Seams (Codegeist 2026)
 
-Working copy of the Devpost fields for the entrant's third Codegeist 2026 submission. Devpost allows edits until the deadline, 22 Dec 2026, 12:00 pm Pacific Time. Every figure links to its proof in the repository; nothing here is rounded up. What was saved on Devpost goes in [devpost-state.md](devpost-state.md).
+Working copy of the Devpost fields for the entrant's third Codegeist 2026 submission. Devpost allows edits until the deadline, 22 Dec 2026, 12:00 pm Pacific Time. Every figure links to its proof in the repository; nothing here is rounded up. Saved as a Devpost draft on 14 Dec 2026; what was saved is in [devpost-state.md](devpost-state.md).
 
 Proof links below are relative to https://github.com/duongnq2798/seams/blob/main/.
 
@@ -46,13 +46,14 @@ Everything stays on Atlassian: Forge SQL for asks, the key-value store for setti
 - **A graph in Preview.** A one-day spike came first ([spike notes](docs/spike/2026-12-14-teamwork-graph-spike.md)): persisted Cypher runs as the user and handles multi-hop paths, but `COUNT` and undirected relationships are not supported, a page holds at most 25 rows, the curated work item hierarchy was broken, and data created before the graph started syncing is missing. Seams counts in TypeScript, pages through results, reads the Jira Team field relationship directly, and says on screen how many of the expected links the graph already shows.
 - **Queries belong to an app id.** Persisted queries are registered per app from a signed-in browser, so the Marketplace copy of Seams needed its own registered keys; a deploy script swaps the app id and its query keys ([listing app proof](docs/proof/plan-3/listing-app.md)).
 - **Three live fixes, each test first** ([plan 2 live check](docs/proof/plan-2/live-check.md)): Forge SQL refused a bound `LIMIT`, so the page size is now written into the statement as a clamped whole number; after Remove demo the graph still answered rows for trashed items, with errors, which Seams now tells apart from a list cut at the page limit; and a trashed project keeps its name as well as its key, so a later demo project is named "Seams demo SEAMA".
+- **A judge alone on a site.** On a brand-new site with only the judge in both teams, the Ask dialog had no one to offer. The viewer is still never suggested, but is now listed last as "You", found and fixed test first during the fresh-site test ([fresh-site test](docs/proof/plan-3/fresh-site.md)).
 - **Honest empty states.** The page never shows a silent empty list: it says whether there are no seams, the graph has not caught up yet, or the app lacks access.
 
 ### Accomplishments that we're proud of
 
 - One graph query covers team, work item, blocks link and the other team; the Teamwork Graph does the core work and Jira REST only adds status, dates and comments.
 - Every seam explains itself with the graph path behind it.
-- Load demo on the development site: under a minute for 57 steps, and all 6 demo links between teams visible in the Teamwork Graph within about a minute ([plan 2 live check](docs/proof/plan-2/live-check.md)).
+- On a brand-new site with two teams: installed from the link in about 40 seconds, Load demo in under a minute, and all 4 demo links between the teams in the Teamwork Graph when it finished ([fresh-site test](docs/proof/plan-3/fresh-site.md)).
 - Personal data reporting live: 3 accounts reported, complete, about 4 minutes after the upgrade ([plan 3 live check](docs/proof/plan-3/live-check.md)).
 - Runs on Atlassian; 229 tests (`npm run check`); a fresh whole-branch review before each merge.
 
