@@ -6,3 +6,4 @@ coverage/
 *.log
 .superpowers/
 apps/forge/static/page/
+*.tsbuildinfo
