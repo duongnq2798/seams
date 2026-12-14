@@ -23,6 +23,7 @@
 | Additional info | Category | Apps for Software Teams |
 | Additional info | Why this category | devpost-draft.md, "Why this category", then the Teamwork Graph bonus paragraph |
 | Additional info | Bonus prize | Best apps with Teamwork Graph integration |
+| Additional info | Best Marketplace published app Bonus Prize URL | https://ecosystem.atlassian.net/browse/ECOHELP-197436 (added 15 Dec 2026; see below) |
 | Additional info | Experience building with Forge | devpost-draft.md, same heading |
 | Additional info | AI tools | devpost-draft.md, same heading |
 
@@ -39,3 +40,7 @@ Made from the Marketplace highlight screenshots (demo data only) by a small scri
 | Gallery 3 | 4-rovo.png | The Rovo agent Seams answers what your team is waiting on, from the same Teamwork Graph data. |
 
 After saving, the public page showed the video and the three images in its carousel and still listed the entry as submitted to Codegeist 2026. Reloading both pages showed every saved value back.
+
+## Marketplace bonus URL added (15 Dec 2026)
+
+A Codegeist announcement said a Marketplace app counts for the Best Marketplace Published App bonus once it is submitted for listing, with the review ticket as the link. The form takes one bonus prize in its select, so Best apps with Teamwork Graph integration stays selected; the separate optional field "Best Marketplace published app Bonus Prize URL" was empty and now holds the listing's review ticket, https://ecosystem.atlassian.net/browse/ECOHELP-197436 (the builder approved it in chat). Saved with Save & continue on Additional info. Read back after a reload: bonus prize "Best apps with Teamwork Graph integration", category "Apps for Software Teams", Marketplace URL the ECOHELP-197436 link, status "SUBMITTED", "5/5 steps done".
