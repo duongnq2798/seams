@@ -54,6 +54,21 @@ describe('askDraft', () => {
     );
   });
 
+  it('leaves bots out of the recipients', async () => {
+    const f = setup();
+    f.graph.members = {
+      ok: true,
+      rows: [
+        { accountId: 'bot-1', name: 'config bot' },
+        { accountId: 'acc-alana', name: 'Alana' },
+      ],
+      partial: false,
+    };
+    f.users.profiles.set('bot-1', { accountId: 'bot-1', name: 'config bot', human: false });
+    const draft = await askDraft({ accountId: ME, teamId: PULSE.id, seamId: SEAM }, f.deps);
+    expect(draft.recipients.map((r) => r.accountId)).toEqual(['acc-alana']);
+  });
+
   it('refuses seams where the other team waits on us, and unknown seams', async () => {
     const f = setup();
     await expect(

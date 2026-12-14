@@ -6,6 +6,7 @@ import {
   BAD_MESSAGE,
   BAD_RECIPIENT,
   errorName,
+  isConsentRequest,
   NOT_OPEN,
   NOT_RECORDED,
   UserError,
@@ -49,7 +50,16 @@ export async function askDraft(
 ): Promise<AskDraft> {
   const { seam, team } = await findSeam(input, d);
   const members = await d.graph.membersOf(seam.otherTeam.id);
-  const recipients = members.ok ? members.rows.filter((m) => m.accountId !== input.accountId) : [];
+  let recipients = members.ok ? members.rows.filter((m) => m.accountId !== input.accountId) : [];
+  if (recipients.length > 0) {
+    try {
+      const profiles = await d.users.profiles(recipients.map((r) => r.accountId));
+      recipients = recipients.filter((r) => profiles.get(r.accountId)?.human !== false);
+    } catch (error) {
+      if (isConsentRequest(error)) throw error;
+      d.log.warn('recipient profiles failed', { error: errorName(error) });
+    }
+  }
   const suggested = seam.contact?.accountId ?? null;
   if (suggested && !recipients.some((r) => r.accountId === suggested)) {
     recipients.unshift({ accountId: suggested, name: seam.contact?.name ?? 'Suggested contact' });

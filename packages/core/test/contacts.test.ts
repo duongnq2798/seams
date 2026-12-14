@@ -46,6 +46,16 @@ describe('suggestContact', () => {
     ).toEqual({ accountId: null, reason: 'No assignee. Pick someone from Team Echo.' });
   });
 
+  it('says the item is yours, or names no assignee, only when true', () => {
+    expect(suggestContact({ ...base, seam: seam('me') })).toEqual({
+      accountId: null,
+      reason: 'Assigned to you. Pick someone from Team Echo.',
+    });
+    expect(suggestContact({ ...base, seam: seam('bot') }).reason).toBe(
+      'Pick someone from Team Echo.',
+    );
+  });
+
   it('gives no single person when nobody fits', () => {
     expect(
       suggestContact({ ...base, seam: seam(null), sharedMemberIds: ['me'] }).accountId,

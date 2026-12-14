@@ -31,5 +31,9 @@ export function suggestContact(input: ContactInput): Contact {
       return { accountId: pick, reason: `In both ${myTeamName} and ${seam.otherTeam.name}` };
     }
   }
-  return { accountId: null, reason: `No assignee. Pick someone from ${seam.otherTeam.name}.` };
+  const pick = `Pick someone from ${seam.otherTeam.name}.`;
+  if (seam.waitingOnAssignee === viewerAccountId) {
+    return { accountId: null, reason: `Assigned to you. ${pick}` };
+  }
+  return { accountId: null, reason: seam.waitingOnAssignee ? pick : `No assignee. ${pick}` };
 }
