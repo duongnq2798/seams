@@ -7,8 +7,8 @@ import {
   NOT_OPEN,
   NOT_RECORDED,
 } from '../../src/services/errors';
-import { loadPage, pageKey } from '../../src/services/page';
-import { facts, ME, makeFakes, PULSE, seamCells } from '../fakes';
+import { loadPage, pageKey, type SeamView } from '../../src/services/page';
+import { ECHO, facts, ME, makeFakes, PULSE, seamCells } from '../fakes';
 
 const SEAM = 'blocked_by:APP-38:API-39';
 
@@ -132,6 +132,24 @@ describe('sendAsk', () => {
     await expect(sendAsk(send(), f.deps)).rejects.toThrow(NOT_RECORDED);
     expect(f.comments.posted).toHaveLength(1);
   });
+
+  it('marks an ask on a demo item as demo, so Remove demo deletes it', async () => {
+    const f = setup();
+    f.state.demo = {
+      projectKey: 'APP',
+      stage: 'done',
+      progress: 0,
+      teams: [PULSE, ECHO],
+      fieldId: 'customfield_10001',
+      leadAccountId: ME,
+      keys: {},
+      startedAt: '2026-12-14T09:00:00.000Z',
+      finishedAt: '2026-12-14T09:05:00.000Z',
+    };
+    await loadPage({ accountId: ME, teamId: PULSE.id }, f.deps);
+    const ask = await sendAsk(send(), f.deps);
+    expect(ask.isDemo).toBe(true);
+  });
 });
 
 describe('sendAsk claims the pair first', () => {
@@ -171,5 +189,16 @@ describe('defaultMessage', () => {
     ).toBe(
       'This issue is part of APP-38, an epic Team Pulse is waiting on. Could you share an ETA, or what you need from us?',
     );
+  });
+});
+describe('defaultMessage in a time zone', () => {
+  it("writes the wait's start date in the viewer's time zone", () => {
+    const seam = {
+      kind: 'blocked_by',
+      mineKey: 'APP-38',
+      since: '2026-12-08T20:00:00.000Z',
+    } as SeamView;
+    expect(defaultMessage(seam, 'Team Pulse')).toContain('since 8 Dec');
+    expect(defaultMessage(seam, 'Team Pulse', 'Asia/Ho_Chi_Minh')).toContain('since 9 Dec');
   });
 });

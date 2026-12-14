@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUSY,
+  FLAWED_ROWS,
   NOT_READY,
   NOT_REGISTERED,
   PAGED_OUT,
@@ -8,8 +9,8 @@ import {
   STATUS_UNKNOWN,
   TEAMS_CUT,
 } from '../../src/services/errors';
-import { loadPage, pageKey, pathOf } from '../../src/services/page';
-import { ECHO, facts, ME, makeFakes, NOW, PULSE, seamCells } from '../fakes';
+import { loadPage, loadPanel, pageKey, pathOf } from '../../src/services/page';
+import { CLOUD, ECHO, facts, ME, makeFakes, NOW, ownerCells, PULSE, seamCells } from '../fakes';
 
 function withOneSeam() {
   const f = makeFakes();
@@ -112,10 +113,20 @@ describe('loadPage', () => {
       ok: true,
       rows: [seamCells('APP-38', 'API-39')],
       partial: true,
+      pagedOut: true,
     });
     const page = await loadPage({ accountId: ME }, f.deps);
     expect(page.state).toBe('partial');
     expect(page.notes).toContain(PAGED_OUT);
+  });
+
+  it('says some rows came with errors, not that more rows exist', async () => {
+    const f = withOneSeam();
+    f.graph.cypher.set('Q_BLOCKED_BY', { ok: true, rows: [], partial: true });
+    const page = await loadPage({ accountId: ME }, f.deps);
+    expect(page.state).toBe('partial');
+    expect(page.notes).toContain(FLAWED_ROWS);
+    expect(page.notes).not.toContain(PAGED_OUT);
   });
 
   it('keeps seams when Jira facts fail', async () => {
@@ -155,6 +166,60 @@ describe('loadPage', () => {
     const page = await loadPage({ accountId: ME }, f.deps);
     expect(page.seams[0]?.ask).toEqual({ status: 'open', createdAt: '2026-12-13T10:00:00.000Z' });
     expect(page.builtAt).toBe(NOW);
+  });
+
+  it('still answers when the cache write fails, and never caches a partial page', async () => {
+    const f = withOneSeam();
+    f.state.saveError = new Error('storage down');
+    expect((await loadPage({ accountId: ME }, f.deps)).state).toBe('ok');
+    expect(f.logs.some((l) => l.message === 'page cache write failed')).toBe(true);
+
+    const g = withOneSeam();
+    g.items.factsError = new Error('jira down');
+    expect((await loadPage({ accountId: ME }, g.deps)).state).toBe('partial');
+    expect(g.state.pages.size).toBe(0);
+  });
+
+  it('lists the ask history newest first', async () => {
+    const f = withOneSeam();
+    const base = {
+      askerAccountId: ME,
+      myTeamId: PULSE.id,
+      otherTeamId: ECHO.id,
+      kind: 'blocked_by' as const,
+      myIssueKey: 'APP-38',
+      theirIssueKey: 'API-39',
+      recipientAccountId: 'acc-alana',
+      commentId: 'c1',
+      resolvedAt: null,
+      isDemo: false,
+    };
+    f.asks.rows.push(
+      {
+        ...base,
+        id: 'old',
+        createdAt: '2026-12-10T10:00:00.000Z',
+        status: 'answered',
+        answeredAt: '2026-12-10T12:00:00.000Z',
+      },
+      {
+        ...base,
+        id: 'new',
+        createdAt: '2026-12-13T10:00:00.000Z',
+        status: 'open',
+        answeredAt: null,
+      },
+    );
+    const page = await loadPage({ accountId: ME }, f.deps);
+    expect(page.history.map((h) => h.status)).toEqual(['open', 'answered']);
+    expect(page.history[1]).toEqual({
+      otherTeamId: ECHO.id,
+      myIssueKey: 'APP-38',
+      theirIssueKey: 'API-39',
+      status: 'answered',
+      createdAt: '2026-12-10T10:00:00.000Z',
+      answeredAt: '2026-12-10T12:00:00.000Z',
+    });
   });
 });
 
@@ -216,5 +281,41 @@ describe('pathOf', () => {
       'APP-1',
       'Team Pulse',
     ]);
+  });
+});
+
+describe('loadPanel', () => {
+  const where = { accountId: ME, cloudId: CLOUD, issueId: '10038', issueKey: 'APP-38' };
+
+  it('loads the panel for one item, with Ask only for members of the owning team', async () => {
+    const f = withOneSeam();
+    f.graph.cypher.set('Q_ITEM_TEAMS', { ok: true, rows: [ownerCells(PULSE)], partial: false });
+    const panel = await loadPanel(where, f.deps);
+    expect(panel).toMatchObject({ issueKey: 'APP-38', team: PULSE, canAsk: true, state: 'ok' });
+    expect(panel.seams.map((s) => s.id)).toEqual(['blocked_by:APP-38:API-39']);
+    expect(f.graph.calls[0]).toEqual({
+      name: 'Q_ITEM_TEAMS',
+      ari: `ari:cloud:jira:${CLOUD}:issue/10038`,
+    });
+
+    const outsider = withOneSeam();
+    outsider.graph.cypher.set('Q_ITEM_TEAMS', {
+      ok: true,
+      rows: [ownerCells(PULSE)],
+      partial: false,
+    });
+    outsider.graph.teams = { ok: true, rows: [ECHO], partial: false };
+    expect(await loadPanel(where, outsider.deps)).toMatchObject({
+      team: PULSE,
+      canAsk: false,
+      state: 'ok',
+    });
+  });
+
+  it('says when the item has no team, or no seams', async () => {
+    const f = withOneSeam();
+    expect((await loadPanel(where, f.deps)).state).toBe('no_team');
+    f.graph.cypher.set('Q_ITEM_TEAMS', { ok: true, rows: [ownerCells(PULSE)], partial: false });
+    expect((await loadPanel({ ...where, issueKey: 'APP-99' }, f.deps)).state).toBe('no_seams');
   });
 });

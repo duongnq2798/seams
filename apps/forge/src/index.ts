@@ -1,5 +1,6 @@
 import Resolver from '@forge/resolver';
-import { type Call, pageCalls } from './handlers/resolvers';
+import { actionHandlers } from './handlers/actions';
+import { adminCalls, type Call, pageCalls, panelCalls } from './handlers/resolvers';
 import { forgeDeps } from './infra/deps';
 import { ensureSchema } from './infra/forge-sql';
 import { sweepAsks } from './services/sweep';
@@ -13,6 +14,8 @@ function resolverOf(calls: Record<string, (call: Call) => Promise<unknown>>) {
 }
 
 export const pageResolver = resolverOf(pageCalls(forgeDeps));
+export const panelResolver = resolverOf(panelCalls(forgeDeps));
+export const adminResolver = resolverOf(adminCalls(forgeDeps));
 
 export async function hourlySweep(): Promise<void> {
   await sweepAsks(forgeDeps());
@@ -22,3 +25,7 @@ export async function hourlySweep(): Promise<void> {
 export async function onLifecycle(): Promise<void> {
   await ensureSchema();
 }
+
+const actions = actionHandlers(forgeDeps);
+export const waitingOnOthersAction = actions.waitingOnOthers;
+export const othersWaitingOnUsAction = actions.othersWaitingOnUs;

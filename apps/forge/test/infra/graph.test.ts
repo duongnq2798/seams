@@ -85,14 +85,23 @@ describe('GraphClient.cypher', () => {
   it('stops at the page limit and marks the result partial', async () => {
     const t = transport([page([seamRow(1)], 'c1'), page([seamRow(2)], 'c2')]);
     const result = await new GraphClient(t.send, keyOf, 2).cypher('Q_BLOCKED_BY', 'ari:team');
-    expect(result).toMatchObject({ ok: true, partial: true });
+    expect(result).toMatchObject({ ok: true, partial: true, pagedOut: true });
     expect(t.calls.length).toBe(2);
   });
 
   it('keeps earlier pages when a later page is throttled', async () => {
     const t = transport([page([seamRow(1)], 'c1'), { errors: [{ message: 'rate limited' }] }]);
     const result = await new GraphClient(t.send, keyOf).cypher('Q_BLOCKED_BY', 'ari:team');
+    expect(result).toMatchObject({ ok: true, partial: true, pagedOut: true });
+  });
+
+  // Live, after Remove demo: the graph still answered rows for the trashed items, with errors.
+  it('marks rows that came with errors as partial, not as paged out', async () => {
+    const flawedPage = { ...page([seamRow(1)]), errors: [{ message: 'Entity not found' }] };
+    const t = transport([flawedPage]);
+    const result = await new GraphClient(t.send, keyOf).cypher('Q_BLOCKED_BY', 'ari:team');
     expect(result).toMatchObject({ ok: true, partial: true });
+    expect(result.ok && result.pagedOut).toBeFalsy();
   });
 
   it('reports not_registered without calling the graph', async () => {

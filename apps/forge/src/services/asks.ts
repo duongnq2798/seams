@@ -22,12 +22,12 @@ export interface AskDraft {
   message: string;
 }
 
-const dayMonth = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dayMonth = (iso: string, timeZone: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone });
 
-export function defaultMessage(seam: SeamView, myTeamName: string): string {
+export function defaultMessage(seam: SeamView, myTeamName: string, timeZone = 'UTC'): string {
   const ask = 'Could you share an ETA, or what you need from us?';
-  const since = seam.since ? ` since ${dayMonth(seam.since)}` : '';
+  const since = seam.since ? ` since ${dayMonth(seam.since, timeZone)}` : '';
   if (seam.kind === 'our_epic_their_child') {
     return `This issue is part of ${seam.mineKey}, an epic ${myTeamName} is waiting on${since}. ${ask}`;
   }
@@ -45,7 +45,7 @@ async function findSeam(input: { accountId: string; teamId: string; seamId: stri
 
 /** What the Ask dialog shows: who can be asked and a message to start from. */
 export async function askDraft(
-  input: { accountId: string; teamId: string; seamId: string },
+  input: { accountId: string; teamId: string; seamId: string; timeZone?: string },
   d: Deps,
 ): Promise<AskDraft> {
   const { seam, team } = await findSeam(input, d);
@@ -68,7 +68,7 @@ export async function askDraft(
     seam,
     recipients,
     suggestedAccountId: suggested,
-    message: defaultMessage(seam, team.name),
+    message: defaultMessage(seam, team.name, input.timeZone ?? 'UTC'),
   };
 }
 
@@ -103,6 +103,8 @@ export async function sendAsk(
     await d.asks.release(pairKey).catch(() => undefined);
     throw error;
   }
+  const demo = await d.state.demo().catch(() => null);
+  const isDemo = !!demo && seam.mineKey.startsWith(`${demo.projectKey}-`);
   const ask: AskRecord = {
     id: d.newId(),
     createdAt: now,
@@ -117,7 +119,7 @@ export async function sendAsk(
     status: 'open',
     answeredAt: null,
     resolvedAt: null,
-    isDemo: false,
+    isDemo,
   };
   try {
     await d.asks.insert(ask);

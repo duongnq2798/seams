@@ -39,4 +39,49 @@ describe('KvsState', () => {
     expect(readSettings({ staleDays: 0 })).toEqual({ staleDays: 3 });
     expect(readSettings({ staleDays: 'x' })).toEqual({ staleDays: 3 });
   });
+  it('keeps the demo progress and forgets a value that does not fit', async () => {
+    const store = memory();
+    const state = new KvsState(store);
+    expect(await state.demo()).toBeNull();
+    const demo = {
+      projectKey: 'SEAM',
+      stage: 'project' as const,
+      progress: 0,
+      teams: [
+        { id: 't1', name: 'Team Echo' },
+        { id: 't2', name: 'Team Pulse' },
+      ],
+      fieldId: 'customfield_10001',
+      leadAccountId: 'acc-me',
+      keys: {},
+      startedAt: '2026-12-14T10:00:00.000Z',
+      finishedAt: null,
+    };
+    await state.saveDemo(demo);
+    expect(await state.demo()).toEqual(demo);
+    store.data.set('demo', { projectKey: 7 });
+    expect(await state.demo()).toBeNull();
+    await state.clearDemo();
+    expect(store.data.has('demo')).toBe(false);
+  });
+  it('saves settings and the last ask check, and forgets a record that does not fit', async () => {
+    const store = memory();
+    const state = new KvsState(store);
+    await state.saveSettings({ staleDays: 5 });
+    expect(await state.settings()).toEqual({ staleDays: 5 });
+    expect(await state.lastSweep()).toBeNull();
+    const record = {
+      checked: 3,
+      changed: 1,
+      failed: 0,
+      deleted: 0,
+      complete: true,
+      finishedAt: '2026-12-14T10:00:00.000Z',
+    };
+    await state.saveLastSweep(record);
+    expect(await state.lastSweep()).toEqual(record);
+    expect(store.data.has('sweep:last')).toBe(true);
+    store.data.set('sweep:last', { checked: 'x' });
+    expect(await state.lastSweep()).toBeNull();
+  });
 });

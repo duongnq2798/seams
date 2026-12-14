@@ -104,7 +104,9 @@ export class GraphClient implements GraphPort {
         ...(after ? { a: after } : {}),
       });
       if (!reply.ok) {
-        if (pageNo > 0 && reply.kind === 'throttled') return { ok: true, rows, partial: true };
+        if (pageNo > 0 && reply.kind === 'throttled') {
+          return { ok: true, rows, partial: true, pagedOut: true };
+        }
         return reply;
       }
       if (reply.flawed) flawed = true;
@@ -116,7 +118,7 @@ export class GraphClient implements GraphPort {
       }
       after = info.endCursor;
     }
-    return { ok: true, rows, partial: true };
+    return { ok: true, rows, partial: true, pagedOut: true };
   }
 
   /** The viewer's teams. A reply with errors and no usable team is retried once, then failed. */

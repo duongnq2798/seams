@@ -1,5 +1,5 @@
 import type { AskRecord, AskStatus, SeamKind } from '@seams/core';
-import type { AskStore } from '../ports';
+import type { AskCursor, AskStore } from '../ports';
 
 export interface SqlRunner {
   rows(statement: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
@@ -128,11 +128,20 @@ export class SqlAskStore implements AskStore {
     return rows.map(askOf);
   }
 
-  async unresolved(): Promise<AskRecord[]> {
+  async unresolved(after: AskCursor | null, limit: number): Promise<AskRecord[]> {
     await this.ready();
-    const rows = await this.sql.rows(
-      "SELECT * FROM ask WHERE status IN ('open', 'answered', 'stale') ORDER BY created_at LIMIT 200",
-    );
+    const open = "status IN ('open', 'answered', 'stale')";
+    // Forge SQL refuses a bound LIMIT, so the page size goes into the text as a safe whole number.
+    const size = Math.min(1000, Math.max(1, Math.trunc(limit) || 1));
+    const rows = after
+      ? await this.sql.rows(
+          `SELECT * FROM ask WHERE ${open} AND (created_at > ? OR (created_at = ? AND id > ?)) ORDER BY created_at, id LIMIT ${size}`,
+          [after.createdAt, after.createdAt, after.id],
+        )
+      : await this.sql.rows(
+          `SELECT * FROM ask WHERE ${open} ORDER BY created_at, id LIMIT ${size}`,
+          [],
+        );
     return rows.map(askOf);
   }
 
@@ -149,9 +158,9 @@ export class SqlAskStore implements AskStore {
     ]);
   }
 
-  async claim(pairKey: string, nowIso: string): Promise<boolean> {
+  async claim(pairKey: string, nowIso: string, holdMs = CLAIM_MS): Promise<boolean> {
     await this.ready();
-    const expired = new Date(Date.parse(nowIso) - CLAIM_MS).toISOString();
+    const expired = new Date(Date.parse(nowIso) - holdMs).toISOString();
     await this.sql.run('DELETE FROM ask_lock WHERE pair_key = ? AND created_at < ?', [
       pairKey,
       expired,
@@ -171,5 +180,10 @@ export class SqlAskStore implements AskStore {
   async deleteOlderThan(iso: string): Promise<number> {
     await this.ready();
     return this.sql.run('DELETE FROM ask WHERE created_at < ?', [iso]);
+  }
+
+  async deleteDemo(): Promise<number> {
+    await this.ready();
+    return this.sql.run('DELETE FROM ask WHERE is_demo = TRUE');
   }
 }

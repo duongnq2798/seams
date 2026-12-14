@@ -95,19 +95,22 @@ export class JiraWorkItems implements WorkItemsPort {
     return teamFieldOf(check(await this.user.request(route`/rest/api/3/field`), 'field list'));
   }
 
+  /** Bulk fetch, 100 keys per request, the requests in parallel. */
   private async bulk(keys: readonly string[], fields: string[], expand: string[] = []) {
-    const issues: unknown[] = [];
-    for (let i = 0; i < keys.length; i += BATCH) {
-      const body = check(
-        await this.user.request(route`/rest/api/3/issue/bulkfetch`, {
-          method: 'POST',
-          body: { issueIdsOrKeys: keys.slice(i, i + BATCH), fields, expand },
-        }),
-        'issue bulk fetch',
-      );
-      issues.push(...list(obj(body).issues));
-    }
-    return issues;
+    const chunks: string[][] = [];
+    for (let i = 0; i < keys.length; i += BATCH) chunks.push(keys.slice(i, i + BATCH));
+    const bodies = await Promise.all(
+      chunks.map(async (chunk) =>
+        check(
+          await this.user.request(route`/rest/api/3/issue/bulkfetch`, {
+            method: 'POST',
+            body: { issueIdsOrKeys: chunk, fields, expand },
+          }),
+          'issue bulk fetch',
+        ),
+      ),
+    );
+    return bodies.flatMap((body) => list(obj(body).issues));
   }
 
   async facts(keys: readonly string[]): Promise<Map<string, ItemFacts>> {

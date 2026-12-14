@@ -1,4 +1,5 @@
 import type { AskRecord, AskStatus, ItemFacts, TeamRef, WaitedItemState } from '@seams/core';
+import type { DemoState } from './domain/demo-state';
 import type { QueryName } from './queries/cypher';
 
 /** Background work runs as the app; a person's request runs as that person. */
@@ -17,7 +18,15 @@ export interface Clock {
 export type GraphFailure = 'not_registered' | 'not_ready' | 'bad_query' | 'throttled' | 'error';
 
 export type GraphResult<T> =
-  { ok: true; rows: T[]; partial: boolean } | { ok: false; kind: GraphFailure; message: string };
+  | {
+      ok: true;
+      rows: T[];
+      /** Some rows may be missing. */
+      partial: boolean;
+      /** Partial because more pages exist than were read (not because rows came with errors). */
+      pagedOut?: boolean;
+    }
+  | { ok: false; kind: GraphFailure; message: string };
 
 /** One returned graph node: its ARI, type name and selected fields. */
 export interface Cell {
@@ -70,24 +79,76 @@ export interface UsersPort {
   profiles(accountIds: readonly string[]): Promise<Map<string, Profile>>;
 }
 
+/** Where a page of unresolved asks ends: the last ask's creation time and id. */
+export interface AskCursor {
+  createdAt: string;
+  id: string;
+}
+
 export interface AskStore {
   insert(ask: AskRecord): Promise<void>;
   forTeam(myTeamId: string, sinceIso: string): Promise<AskRecord[]>;
   forPair(myIssueKey: string, theirIssueKey: string): Promise<AskRecord[]>;
-  /** Open, stale and answered asks. */
-  unresolved(): Promise<AskRecord[]>;
+  /** Open, stale and answered asks after the cursor, oldest first, at most `limit`. */
+  unresolved(after: AskCursor | null, limit: number): Promise<AskRecord[]>;
   update(
     id: string,
     change: { status: AskStatus; answeredAt: string | null; resolvedAt: string | null },
   ): Promise<void>;
   deleteOlderThan(iso: string): Promise<number>;
+  /** Deletes the asks made on demo items; returns how many. */
+  deleteDemo(): Promise<number>;
   /** Takes the 24-hour ask claim for an item pair; false when someone holds it. Atomic. */
-  claim(pairKey: string, nowIso: string): Promise<boolean>;
+  /** Takes a short-lived lock; `holdMs` is how long a lock left behind blocks others (default a day). */
+  claim(pairKey: string, nowIso: string, holdMs?: number): Promise<boolean>;
   release(pairKey: string): Promise<void>;
 }
 
 export interface Settings {
   staleDays: number;
+}
+
+export interface DemoIssueInput {
+  summary: string;
+  typeId: string;
+  parentKey?: string;
+}
+
+/** Jira writes for the demo project (spec section 13). */
+export interface DemoPort {
+  /** True when a project, live or in the trash, holds the key. As the app. */
+  keyTaken(key: string): Promise<boolean>;
+  /** A company-managed software project; returns its id. As the app. */
+  createProject(input: { key: string; name: string; leadAccountId: string }): Promise<string>;
+  /** The live project with this key, or null (none, or in the trash). As the app. */
+  project(key: string): Promise<{ id: string; name: string } | null>;
+  /** The items already in a project (up to 100). As the app. */
+  issuesIn(projectKey: string): Promise<{ key: string; summary: string }[]>;
+  /** Issue type name to id. As the app. */
+  issueTypes(projectKey: string): Promise<Map<string, string>>;
+  /** One request; the keys come back in order. As the viewer. */
+  createIssues(projectKey: string, issues: readonly DemoIssueInput[]): Promise<string[]>;
+  /** Sets the Team field even when it is not on the edit screen. As the app. */
+  setTeam(issueKey: string, fieldId: string, teamId: string): Promise<void>;
+  /** False when Jira refuses that assignee. As the app. */
+  assign(issueKey: string, accountId: string): Promise<boolean>;
+  /** `blockerKey` blocks `blockedKey`. As the viewer. */
+  link(blockerKey: string, blockedKey: string): Promise<void>;
+  /** Moves the project to the Jira trash; a missing project is fine. As the app. */
+  deleteProject(idOrKey: string): Promise<void>;
+  /** True when the viewer has the Administer Jira permission. As the viewer. */
+  isAdmin(): Promise<boolean>;
+}
+
+/** The last ask check (KVS `sweep:last`). */
+export interface SweepRecord {
+  checked: number;
+  changed: number;
+  failed: number;
+  deleted: number;
+  /** False when time ran out before every unresolved ask was read. */
+  complete: boolean;
+  finishedAt: string;
 }
 
 export interface StatePort {
@@ -97,6 +158,12 @@ export interface StatePort {
   saveCachedPage(key: string, value: unknown): Promise<void>;
   dropCachedPage(key: string): Promise<void>;
   settings(): Promise<Settings>;
+  demo(): Promise<DemoState | null>;
+  saveDemo(state: DemoState): Promise<void>;
+  clearDemo(): Promise<void>;
+  saveSettings(settings: Settings): Promise<void>;
+  lastSweep(): Promise<SweepRecord | null>;
+  saveLastSweep(record: SweepRecord): Promise<void>;
 }
 
 export interface Deps {
@@ -109,4 +176,5 @@ export interface Deps {
   users: UsersPort;
   asks: AskStore;
   state: StatePort;
+  demo: DemoPort;
 }

@@ -1,4 +1,4 @@
-import { TEAM_ID_RE } from '../domain/ari';
+import { ISSUE_ID_RE, ISSUE_KEY_RE, TEAM_ID_RE, UUID_RE } from '../domain/ari';
 import { PICK_TEAM, UserError } from '../services/errors';
 
 const SEAM_ID_RE =
@@ -40,4 +40,36 @@ export function accountIdFrom(value: unknown): string {
     throw new UserError('Pick someone from the list.');
   }
   return value;
+}
+
+/** The viewer's IANA time zone as the browser reports it; anything else reads as UTC. */
+export function timeZoneFrom(value: unknown): string {
+  if (typeof value !== 'string' || value === '' || value.length > 64) return 'UTC';
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: value });
+    return value;
+  } catch {
+    return 'UTC';
+  }
+}
+
+export const NO_ISSUE = 'Open Seams from a work item.';
+
+/** The work item the panel is open on, from the trusted Forge context. */
+export function issueOf(context: unknown): { cloudId: string; issueId: string; issueKey: string } {
+  const c = obj(context);
+  const issue = obj(obj(c.extension).issue);
+  const cloudId = c.cloudId;
+  const issueId = String(issue.id ?? '');
+  const issueKey = issue.key;
+  if (
+    typeof cloudId !== 'string' ||
+    !UUID_RE.test(cloudId) ||
+    !ISSUE_ID_RE.test(issueId) ||
+    typeof issueKey !== 'string' ||
+    !ISSUE_KEY_RE.test(issueKey)
+  ) {
+    throw new UserError(NO_ISSUE);
+  }
+  return { cloudId, issueId, issueKey };
 }
