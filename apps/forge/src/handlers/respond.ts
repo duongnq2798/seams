@@ -3,7 +3,7 @@ import { errorName, isConsentRequest, UserError } from '../services/errors';
 
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: string };
 
-export const GENERIC_ERROR = 'Seams could not finish this. Nothing was changed. Try again.';
+export const GENERIC_ERROR = 'Seams could not finish this. Try again.';
 
 /** Every resolver call answers with data or a safe message; other errors are logged by name. */
 export async function respond<T>(

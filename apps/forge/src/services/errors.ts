@@ -55,7 +55,7 @@ export function errorName(error: unknown): string {
 export const NEED_TEAMS =
   'Load demo needs you in at least two teams. Open Teams in the Jira top bar, create two teams with you as a member, then press Load demo again.';
 export const NO_TEAM_FIELD =
-  'This site has no Team field, so Seams cannot give demo work to teams.';
+  'This site has no Team field, so Seams cannot give demo work to teams. The Team field comes with Atlassian Teams: ask an organization admin to turn on Teams for this site, then press Load demo again.';
 export const KEYS_TAKEN =
   'Projects already use the keys SEAM to SEAME, some perhaps in the Jira trash. Delete one of them for good, then press Load demo again.';
 export const DEMO_LOADED = (key: string) =>
@@ -84,3 +84,7 @@ export const DEMO_BUSY =
   'Another Load demo or Remove demo is running. Wait a minute, then try again.';
 export const KEY_REUSED = (key: string) =>
   `Another project now uses the key ${key}, so Seams leaves it alone. Press Remove demo to forget this demo, then Load demo again.`;
+export const TEAMS_UNREAD =
+  'Seams could not read your teams, so Ask is hidden. Refresh to try again.';
+export const didYouMean = (team: TeamRef, teams: readonly TeamRef[]) =>
+  `Did you mean ${team.name}? Your teams: ${teamList(teams)}.`;

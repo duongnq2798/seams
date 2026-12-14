@@ -14,6 +14,7 @@ import {
   panelIntro,
   previewText,
   relationText,
+  removedText,
   seamTags,
   sweepText,
   syncText,
@@ -170,6 +171,26 @@ describe('format', () => {
     );
     expect(panelIntro({ issueKey: 'APP-1', team, canAsk: false, seams: weWait, state: 'ok' })).toBe(
       'Owned by Team Pulse. Join Team Pulse to ask other teams from here.',
+    );
+    expect(
+      panelIntro({
+        issueKey: 'APP-1',
+        team,
+        canAsk: false,
+        seams: weWait,
+        state: 'ok',
+        teamsKnown: false,
+      }),
+    ).toBe('Owned by Team Pulse.');
+  });
+
+  // Plan 2 final ruling: say so when Remove demo left a reused key's project alone.
+  it('says what Remove demo did', () => {
+    expect(removedText({ projectKey: 'SEAM', asks: 1, trashed: true })).toBe(
+      'The demo is removed: project SEAM is in the Jira trash, 1 ask deleted.',
+    );
+    expect(removedText({ projectKey: 'SEAMA', asks: 0, trashed: false })).toBe(
+      "The demo is removed, 0 asks deleted. Project SEAMA was left alone: it is no longer the demo's project.",
     );
   });
   it('writes the admin page lines', () => {

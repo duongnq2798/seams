@@ -8,6 +8,7 @@ import {
   SOME_QUERIES_FAILED,
   STATUS_UNKNOWN,
   TEAMS_CUT,
+  TEAMS_UNREAD,
 } from '../../src/services/errors';
 import { loadPage, loadPanel, pageKey, pathOf } from '../../src/services/page';
 import { CLOUD, ECHO, facts, ME, makeFakes, NOW, ownerCells, PULSE, seamCells } from '../fakes';
@@ -310,6 +311,18 @@ describe('loadPanel', () => {
       canAsk: false,
       state: 'ok',
     });
+  });
+
+  // Plan 2 review minor 5: a failed team read must not tell a member to join their own team.
+  it('hides Ask with a note when the viewer’s teams cannot be read', async () => {
+    const f = withOneSeam();
+    f.graph.cypher.set('Q_ITEM_TEAMS', { ok: true, rows: [ownerCells(PULSE)], partial: false });
+    f.graph.teams = { ok: false, kind: 'error', message: 'down' };
+    const panel = await loadPanel(where, f.deps);
+    expect(panel).toMatchObject({ team: PULSE, canAsk: false, teamsKnown: false });
+    expect(panel.notes).toContain(TEAMS_UNREAD);
+    f.graph.teams = { ok: true, rows: [PULSE], partial: false };
+    expect(await loadPanel(where, f.deps)).toMatchObject({ canAsk: true, teamsKnown: true });
   });
 
   it('says when the item has no team, or no seams', async () => {

@@ -1,7 +1,7 @@
 import type { TeamRef } from '@seams/core';
 import { describe, expect, it } from 'vitest';
 import { AGENT_MAX, agentSeams, chooseTeam, matchTeam, waitWords } from '../../src/services/agent';
-import { BUSY, NO_TEAMS, notYourTeam, whichTeam } from '../../src/services/errors';
+import { BUSY, didYouMean, NO_TEAMS, notYourTeam, whichTeam } from '../../src/services/errors';
 import { loadPage, pageKey } from '../../src/services/page';
 import { ECHO, facts, ME, makeFakes, PULSE, seamCells } from '../fakes';
 
@@ -37,6 +37,17 @@ function setup() {
 
 describe('chooseTeam', () => {
   const teams = [ECHO, ORBIT, PULSE];
+
+  // Plan 2 review minor 7: "Legal" must not answer for "Legal Ops" without asking.
+  it('asks back when a name only partly matches one team', () => {
+    const legalOps = { id: 'team-legal-ops', name: 'Legal Ops' };
+    const teams = [PULSE, legalOps];
+    expect(() => chooseTeam(teams, 'Legal')).toThrow(didYouMean(legalOps, teams));
+    expect(chooseTeam(teams, 'legal  ops')).toEqual(legalOps);
+    expect(didYouMean(legalOps, teams)).toBe(
+      'Did you mean Legal Ops? Your teams: Team Pulse and Legal Ops.',
+    );
+  });
 
   it('matches a team name loosely, and takes the only team without asking', () => {
     expect(matchTeam(teams, '  pulse ')).toEqual([PULSE]);

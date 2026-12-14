@@ -1,7 +1,7 @@
 import type { SeamKind } from '@seams/core';
 import { SIGNATURE } from '../../src/domain/adf';
 import type { SweepRecord } from '../../src/ports';
-import type { DemoStatus, DemoSync } from '../../src/services/demo';
+import type { DemoStatus, DemoSync, RemoveResult } from '../../src/services/demo';
 import { NOT_RECORDED } from '../../src/services/errors';
 import type {
   AskView,
@@ -158,17 +158,27 @@ export function withTeam<T extends { otherTeam: { id: string } }>(
 }
 
 export function panelIntro(
-  p: Pick<PanelData, 'issueKey' | 'team' | 'canAsk' | 'seams' | 'state'>,
+  p: Pick<PanelData, 'issueKey' | 'team' | 'canAsk' | 'seams' | 'state'> & {
+    teamsKnown?: boolean;
+  },
 ): string {
   if (p.state === 'no_team' || !p.team) {
     return `No team owns ${p.issueKey} in the Teamwork Graph yet, so Seams has nothing to show. Set its Team field to see its cross-team dependencies.`;
   }
   if (p.state === 'no_seams') return 'No cross-team dependencies.';
   const join =
-    !p.canAsk && p.seams.some((s) => s.weWait)
+    !p.canAsk && p.teamsKnown !== false && p.seams.some((s) => s.weWait)
       ? ` Join ${p.team.name} to ask other teams from here.`
       : '';
   return `Owned by ${p.team.name}.${join}`;
+}
+
+/** What Remove demo did, shown on the admin page. */
+export function removedText(r: RemoveResult): string {
+  const asks = `${r.asks} ${r.asks === 1 ? 'ask' : 'asks'} deleted`;
+  return r.trashed
+    ? `The demo is removed: project ${r.projectKey} is in the Jira trash, ${asks}.`
+    : `The demo is removed, ${asks}. Project ${r.projectKey} was left alone: it is no longer the demo's project.`;
 }
 
 /** "A", "A and B", "A, B and C". */

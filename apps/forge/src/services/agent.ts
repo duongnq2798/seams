@@ -1,6 +1,6 @@
 import type { AskStatus, TeamRef } from '@seams/core';
 import type { Deps } from '../ports';
-import { NO_TEAMS, notYourTeam, UserError, whichTeam } from './errors';
+import { didYouMean, NO_TEAMS, notYourTeam, UserError, whichTeam } from './errors';
 import {
   graphError,
   loadTeamPage,
@@ -64,7 +64,13 @@ export function chooseTeam(teams: readonly TeamRef[], name?: string): TeamRef {
   if (teams.length === 0) throw new UserError(NO_TEAMS);
   if (name?.trim()) {
     const found = matchTeam(teams, name);
-    if (found.length === 1) return found[0] as TeamRef;
+    if (found.length === 1) {
+      const only = found[0] as TeamRef;
+      const want = norm(name);
+      // A team found only because its name contains the words: ask, never guess (review minor 7).
+      if (want === 'team' || norm(only.name) === want || teams.length === 1) return only;
+      throw new UserError(didYouMean(only, teams));
+    }
     if (found.length > 1) throw new UserError(whichTeam(found));
     throw new UserError(notYourTeam(name.trim(), teams));
   }

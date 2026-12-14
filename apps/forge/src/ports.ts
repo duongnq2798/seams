@@ -98,7 +98,6 @@ export interface AskStore {
   deleteOlderThan(iso: string): Promise<number>;
   /** Deletes the asks made on demo items; returns how many. */
   deleteDemo(): Promise<number>;
-  /** Takes the 24-hour ask claim for an item pair; false when someone holds it. Atomic. */
   /** Takes a short-lived lock; `holdMs` is how long a lock left behind blocks others (default a day). */
   claim(pairKey: string, nowIso: string, holdMs?: number): Promise<boolean>;
   release(pairKey: string): Promise<void>;

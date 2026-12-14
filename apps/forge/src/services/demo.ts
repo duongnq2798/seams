@@ -288,9 +288,14 @@ async function step(d: Deps, budgetMs: number): Promise<DemoStatus> {
 }
 
 /** Moves the demo project to the trash and deletes demo asks. Teams are not touched. */
-export async function removeDemo(
-  d: Deps,
-): Promise<{ projectKey: string; asks: number; trashed: boolean }> {
+export interface RemoveResult {
+  projectKey: string;
+  asks: number;
+  /** False when the key's project was not the demo's, so it was left alone. */
+  trashed: boolean;
+}
+
+export async function removeDemo(d: Deps): Promise<RemoveResult> {
   return withDemoLease(d, async () => {
     const state = await d.state.demo();
     if (!state) throw new UserError(NO_DEMO);

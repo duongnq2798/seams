@@ -37,6 +37,7 @@ import {
   SOME_QUERIES_FAILED,
   STATUS_UNKNOWN,
   TEAMS_CUT,
+  TEAMS_UNREAD,
   UserError,
 } from './errors';
 
@@ -83,6 +84,8 @@ export interface PanelData {
   team: TeamRef | null;
   /** The viewer is in the owning team, so Ask works from the panel. */
   canAsk: boolean;
+  /** False when the viewer's teams could not be read, so canAsk says nothing about membership. */
+  teamsKnown: boolean;
   seams: SeamView[];
   state: PanelState;
   notes: string[];
@@ -420,6 +423,7 @@ export async function loadPanel(
       issueKey: input.issueKey,
       team: null,
       canAsk: false,
+      teamsKnown: true,
       seams: [],
       state: 'no_team',
       notes: [],
@@ -434,8 +438,9 @@ export async function loadPanel(
     issueKey: input.issueKey,
     team,
     canAsk: teams.some((t) => t.id === team.id),
+    teamsKnown: mine.ok,
     seams,
     state: seams.length > 0 ? 'ok' : 'no_seams',
-    notes: page.notes,
+    notes: mine.ok ? page.notes : [...page.notes, TEAMS_UNREAD],
   };
 }

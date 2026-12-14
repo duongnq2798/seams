@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Settings } from '../../src/ports';
 import type { AdminView } from '../../src/services/admin';
-import type { DemoStatus, DemoSync } from '../../src/services/demo';
+import type { DemoStatus, DemoSync, RemoveResult } from '../../src/services/demo';
 import { call } from '../shared/api';
-import { demoText, sweepText, syncText } from '../shared/format';
+import { demoText, removedText, sweepText, syncText } from '../shared/format';
 
 const SYNC_POLL_MS = 15_000;
 /** Ten minutes of polling, then the admin can reload the page. */
@@ -15,6 +15,7 @@ export function Admin() {
   const [view, setView] = useState<AdminView | null>(null);
   const [sync, setSync] = useState<DemoSync | null>(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState<Busy>('');
   const [confirming, setConfirming] = useState(false);
   const [days, setDays] = useState('');
@@ -60,6 +61,7 @@ export function Admin() {
 
   const run = async (what: Busy, job: () => Promise<void>) => {
     setError('');
+    setNotice('');
     setBusy(what);
     try {
       await job();
@@ -86,7 +88,7 @@ export function Admin() {
   const removeDemo = () =>
     run('remove', async () => {
       setConfirming(false);
-      await call('removeDemo');
+      setNotice(removedText(await call<RemoveResult>('removeDemo')));
     });
 
   const save = () =>
@@ -161,6 +163,11 @@ export function Admin() {
             </>
           )}
         </div>
+        {notice && (
+          <p className="notice" role="status">
+            {notice}
+          </p>
+        )}
       </section>
 
       <section aria-labelledby="asks-title">
