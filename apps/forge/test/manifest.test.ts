@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+interface Manifest {
+  app: { id: string; runtime: { name: string } };
+  permissions: { scopes: string[]; external?: unknown };
+  modules: Record<
+    string,
+    {
+      key: string;
+      function?: string;
+      handler?: string;
+      resolver?: { function: string };
+      resource?: string;
+    }[]
+  >;
+  resources: { key: string; path: string }[];
+  remotes?: unknown;
+}
+
+const manifest = parse(
+  readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n'),
+) as Manifest;
+
+describe('manifest', () => {
+  it('keeps Runs on Atlassian: no egress, no remote, no web trigger', () => {
+    expect(manifest.permissions.external).toBeUndefined();
+    expect(manifest.remotes).toBeUndefined();
+    expect(Object.keys(manifest.modules).filter((k) => k.startsWith('webtrigger'))).toEqual([]);
+    expect(manifest.app.runtime.name).toBe('nodejs24.x');
+    expect(manifest.app.id).toMatch(/^ari:cloud:ecosystem::app\/[0-9a-f-]{36}$/);
+  });
+
+  it('asks for the minimum scopes', () => {
+    expect(manifest.permissions.scopes).toEqual([
+      'read:jira-work',
+      'write:jira-work',
+      'read:jira-user',
+      'storage:app',
+      'read:graph:user:atlassian',
+      'read:graph:team:atlassian',
+      'read:graph:issue:jira',
+    ]);
+  });
+
+  it('points every function and resource reference at a declaration', () => {
+    const functions = new Set((manifest.modules.function ?? []).map((f) => f.key));
+    const resources = new Set(manifest.resources.map((r) => r.key));
+    for (const [name, list] of Object.entries(manifest.modules)) {
+      if (name === 'function' || name === 'sql') continue;
+      for (const m of list) {
+        const fn = m.resolver?.function ?? m.function;
+        if (fn) expect(functions.has(fn), `${name}.${m.key}`).toBe(true);
+        if (m.resource) expect(resources.has(m.resource), `${name}.${m.key}`).toBe(true);
+      }
+    }
+  });
+});

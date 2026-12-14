@@ -1,0 +1,24 @@
+import Resolver from '@forge/resolver';
+import { type Call, pageCalls } from './handlers/resolvers';
+import { forgeDeps } from './infra/deps';
+import { ensureSchema } from './infra/forge-sql';
+import { sweepAsks } from './services/sweep';
+
+function resolverOf(calls: Record<string, (call: Call) => Promise<unknown>>) {
+  const resolver = new Resolver();
+  for (const [name, run] of Object.entries(calls)) {
+    resolver.define(name, ({ payload, context }) => run({ payload, context }) as never);
+  }
+  return resolver.getDefinitions();
+}
+
+export const pageResolver = resolverOf(pageCalls(forgeDeps));
+
+export async function hourlySweep(): Promise<void> {
+  await sweepAsks(forgeDeps());
+}
+
+/** Install and upgrade: create the table before the first ask. */
+export async function onLifecycle(): Promise<void> {
+  await ensureSchema();
+}

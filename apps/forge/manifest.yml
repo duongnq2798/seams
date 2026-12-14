@@ -1,0 +1,44 @@
+app:
+  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  runtime:
+    name: nodejs24.x
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:issue:jira
+modules:
+  jira:globalPage:
+    - key: seams-page
+      resource: page
+      resolver:
+        function: page-resolver-fn
+      title: Seams
+  scheduledTrigger:
+    - key: hourly-ask-check
+      function: sweep-fn
+      interval: hour
+  trigger:
+    - key: on-app-lifecycle
+      function: lifecycle-fn
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+  sql:
+    - key: main
+      engine: mysql
+  function:
+    - key: page-resolver-fn
+      handler: index.pageResolver
+    - key: sweep-fn
+      handler: index.hourlySweep
+      timeoutSeconds: 300
+    - key: lifecycle-fn
+      handler: index.onLifecycle
+resources:
+  - key: page
+    path: static/page
