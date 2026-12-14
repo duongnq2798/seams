@@ -1,0 +1,28 @@
+{
+  "e5166bc4-8bd1-45c8-9ab9-5618ae8f761b": {
+    "Q_BLOCKED_BY": {
+      "key": "e1cc7703-6ce0-4c81-aba0-210e76085830",
+      "sha256": "1496cf55591e97a7051405c9258c26cabb991cecd2584c39b85d492f931d8f94"
+    },
+    "Q_BLOCKING": {
+      "key": "a492b35d-6aa6-4ffd-97f9-c88b1fa12ac5",
+      "sha256": "3bb50a446445d7f754e45d908a576c03d4e93d054b48dd3ca7f2128ceed5f9f6"
+    },
+    "Q_OUR_EPIC_THEIR_CHILD": {
+      "key": "dd25ede9-d137-4ab7-8a14-2df207de31bd",
+      "sha256": "c176cc8d7d89df0c0312220874a1e4c55a3657acb8e110258c02567707c36357"
+    },
+    "Q_THEIR_EPIC_OUR_CHILD": {
+      "key": "a1b2b9f9-fd6b-49b4-b36c-f72ae79cdfb5",
+      "sha256": "fe66945654b4cc54438382d0f19ad0322de6f22ff848e06cd1f1ea42c90d3c9d"
+    },
+    "Q_SHARED_MEMBERS": {
+      "key": "cd189cec-82a1-48a1-b6d9-cb7ccf632bf4",
+      "sha256": "e4d71e21888daf3c36b33b97871bafc2e47de280beecba08eeab1281949f0e58"
+    },
+    "Q_ITEM_TEAMS": {
+      "key": "c3051198-54b2-4cef-b1e6-d1c6bfa123a9",
+      "sha256": "a6827fac5ecc4e63fe15137849757ab2446ccb33963bc87bdef5fcdc67c712a5"
+    }
+  }
+}

@@ -5,3 +5,5 @@ coverage/
 .env.*
 *.log
 .superpowers/
+apps/forge/static/page/
+*.tsbuildinfo

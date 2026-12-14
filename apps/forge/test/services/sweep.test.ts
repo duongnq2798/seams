@@ -1,0 +1,54 @@
+import type { AskRecord } from '@seams/core';
+import { describe, expect, it } from 'vitest';
+import { sweepAsks } from '../../src/services/sweep';
+import { ECHO, ME, makeFakes, PULSE } from '../fakes';
+
+const ask = (over: Partial<AskRecord>): AskRecord => ({
+  id: 'a1',
+  createdAt: '2026-12-13T10:00:00.000Z',
+  askerAccountId: ME,
+  myTeamId: PULSE.id,
+  otherTeamId: ECHO.id,
+  kind: 'blocked_by',
+  myIssueKey: 'APP-38',
+  theirIssueKey: 'API-39',
+  recipientAccountId: 'acc-alana',
+  commentId: 'c1',
+  status: 'open',
+  answeredAt: null,
+  resolvedAt: null,
+  isDemo: false,
+  ...over,
+});
+
+const quiet = { exists: true, done: false, stillLinked: true, comments: [], changes: [] };
+
+describe('sweepAsks', () => {
+  it('moves asks to their next state, keeps going after a failure, and deletes old asks', async () => {
+    const f = makeFakes();
+    f.asks.rows.push(
+      ask({ id: 'answered', theirIssueKey: 'API-1' }),
+      ask({ id: 'broken', theirIssueKey: 'API-2' }),
+      ask({ id: 'stale', theirIssueKey: 'API-3', createdAt: '2026-12-01T10:00:00.000Z' }),
+      ask({
+        id: 'old',
+        theirIssueKey: 'API-4',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        status: 'resolved',
+      }),
+    );
+    f.comments.waited.set('API-1', {
+      ...quiet,
+      comments: [{ authorAccountId: 'acc-alana', createdAt: '2026-12-13T12:00:00.000Z' }],
+    });
+    f.comments.waited.set('API-3', quiet);
+    const result = await sweepAsks(f.deps);
+    expect(result).toEqual({ checked: 3, changed: 2, failed: 1, deleted: 1 });
+    expect(f.asks.rows.find((a) => a.id === 'answered')).toMatchObject({
+      status: 'answered',
+      answeredAt: '2026-12-13T12:00:00.000Z',
+    });
+    expect(f.asks.rows.find((a) => a.id === 'stale')?.status).toBe('stale');
+    expect(f.logs.some((l) => l.level === 'warn' && l.data?.askId === 'broken')).toBe(true);
+  });
+});

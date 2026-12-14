@@ -1,0 +1,43 @@
+import { TEAM_ID_RE } from '../domain/ari';
+import { PICK_TEAM, UserError } from '../services/errors';
+
+const SEAM_ID_RE =
+  /^(blocked_by|blocking|our_epic_their_child|their_epic_our_child):[A-Z][A-Z0-9_]+-\d+:[A-Z][A-Z0-9_]+-\d+$/;
+const ACCOUNT_RE = /^[A-Za-z0-9:_-]{1,128}$/;
+
+const obj = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+
+/** A field of the payload the browser sent. */
+export const field = (payload: unknown, name: string): unknown => obj(payload)[name];
+
+/** The caller, from the trusted Forge context. */
+export function callerOf(context: unknown): string {
+  const accountId = obj(context).accountId;
+  if (typeof accountId !== 'string' || !ACCOUNT_RE.test(accountId)) {
+    throw new UserError('Open Seams from Jira while signed in.');
+  }
+  return accountId;
+}
+
+export function teamIdFrom(value: unknown): string {
+  if (typeof value !== 'string' || !TEAM_ID_RE.test(value)) throw new UserError(PICK_TEAM);
+  return value;
+}
+
+export const optionalTeamId = (value: unknown): string | undefined =>
+  value === undefined || value === null || value === '' ? undefined : teamIdFrom(value);
+
+export function seamIdFrom(value: unknown): string {
+  if (typeof value !== 'string' || !SEAM_ID_RE.test(value)) {
+    throw new UserError('This dependency is no longer open. Refresh Seams.');
+  }
+  return value;
+}
+
+export function accountIdFrom(value: unknown): string {
+  if (typeof value !== 'string' || !ACCOUNT_RE.test(value)) {
+    throw new UserError('Pick someone from the list.');
+  }
+  return value;
+}

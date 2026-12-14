@@ -1,0 +1,134 @@
+import type { AskRecord } from '@seams/core';
+import { describe, expect, it } from 'vitest';
+import { askOf, MIGRATIONS, SqlAskStore, type SqlRunner } from '../../src/infra/sql';
+
+const ASK: AskRecord = {
+  id: 'a1',
+  createdAt: '2026-12-10T10:00:00.000Z',
+  askerAccountId: 'lead',
+  myTeamId: 'team-a',
+  otherTeamId: 'team-b',
+  kind: 'blocked_by',
+  myIssueKey: 'APP-1',
+  theirIssueKey: 'API-9',
+  recipientAccountId: null,
+  commentId: 'c1',
+  status: 'open',
+  answeredAt: null,
+  resolvedAt: null,
+  isDemo: false,
+};
+
+const dbRow = {
+  id: 'a1',
+  created_at: '2026-12-10T10:00:00.000Z',
+  asker_account_id: 'lead',
+  my_team_id: 'team-a',
+  other_team_id: 'team-b',
+  kind: 'blocked_by',
+  my_issue_key: 'APP-1',
+  their_issue_key: 'API-9',
+  recipient_account_id: null,
+  comment_id: 'c1',
+  status: 'open',
+  answered_at: null,
+  resolved_at: null,
+  is_demo: 0,
+};
+
+function runner(rows: Record<string, unknown>[] = []) {
+  const seen: { statement: string; params: unknown[] }[] = [];
+  const sql: SqlRunner = {
+    rows: async (statement, params = []) => {
+      seen.push({ statement, params });
+      return rows;
+    },
+    run: async (statement, params = []) => {
+      seen.push({ statement, params });
+      return 1;
+    },
+  };
+  return { sql, seen };
+}
+
+const ready = async () => {};
+
+describe('ask storage', () => {
+  it('keeps migrations append-only and named in order', () => {
+    expect(MIGRATIONS.map(([name]) => name)).toEqual([
+      'v001_create_ask',
+      'v002_index_ask_team',
+      'v003_index_ask_pair',
+      'v004_index_ask_status',
+      'v005_create_ask_lock',
+    ]);
+  });
+
+  it('maps a database row, including a numeric boolean', () => {
+    expect(askOf(dbRow)).toEqual(ASK);
+    expect(askOf({ ...dbRow, is_demo: 1 }).isDemo).toBe(true);
+  });
+
+  it('inserts every column with parameters', async () => {
+    const { sql, seen } = runner();
+    await new SqlAskStore(sql, ready).insert(ASK);
+    expect(seen[0]?.statement).toMatch(/^INSERT INTO ask \(/);
+    expect(seen[0]?.params).toEqual([
+      'a1',
+      '2026-12-10T10:00:00.000Z',
+      'lead',
+      'team-a',
+      'team-b',
+      'blocked_by',
+      'APP-1',
+      'API-9',
+      null,
+      'c1',
+      'open',
+      null,
+      null,
+      false,
+    ]);
+  });
+
+  it('claims a pair with INSERT IGNORE after clearing an expired claim', async () => {
+    const { sql, seen } = runner();
+    const store = new SqlAskStore(sql, ready);
+    expect(await store.claim('APP-1|API-9', '2026-12-11T10:00:00.000Z')).toBe(true);
+    expect(seen[0]).toEqual({
+      statement: 'DELETE FROM ask_lock WHERE pair_key = ? AND created_at < ?',
+      params: ['APP-1|API-9', '2026-12-10T10:00:00.000Z'],
+    });
+    expect(seen[1]?.statement).toBe(
+      'INSERT IGNORE INTO ask_lock (pair_key, created_at) VALUES (?, ?)',
+    );
+  });
+
+  it('reports a held claim when nothing was inserted, and releases one', async () => {
+    const seen: string[] = [];
+    const sql: SqlRunner = {
+      rows: async () => [],
+      run: async (statement) => {
+        seen.push(statement);
+        return 0;
+      },
+    };
+    const store = new SqlAskStore(sql, ready);
+    expect(await store.claim('APP-1|API-9', '2026-12-11T10:00:00.000Z')).toBe(false);
+    await store.release('APP-1|API-9');
+    expect(seen[2]).toBe('DELETE FROM ask_lock WHERE pair_key = ?');
+  });
+
+  it('reads unresolved asks and updates one', async () => {
+    const { sql, seen } = runner([dbRow]);
+    const store = new SqlAskStore(sql, ready);
+    expect(await store.unresolved()).toEqual([ASK]);
+    expect(seen[0]?.statement).toContain("status IN ('open', 'answered', 'stale')");
+    await store.update('a1', {
+      status: 'answered',
+      answeredAt: '2026-12-10T12:00:00.000Z',
+      resolvedAt: null,
+    });
+    expect(seen[1]?.params).toEqual(['answered', '2026-12-10T12:00:00.000Z', null, 'a1']);
+  });
+});
