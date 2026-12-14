@@ -48,4 +48,4 @@ Details of a total of [2 major versions] in [production]:
 manifest restored
 ```
 
-2.1.0 is a minor version of major 2 with the same 9 scopes, so sites that already have the app get it without a new consent. The Marketplace review (ECOHELP-197436) reviews the app, not a pinned version.
+2.1.0 is a minor version of major 2 with the same 9 scopes, so sites that already have the app get it without a new consent.
