@@ -15,6 +15,7 @@ import {
   previewText,
   relationText,
   removedText,
+  reportText,
   seamTags,
   sweepText,
   syncText,
@@ -191,6 +192,34 @@ describe('format', () => {
     );
     expect(removedText({ projectKey: 'SEAMA', asks: 0, trashed: false })).toBe(
       "The demo is removed, 0 asks deleted. Project SEAMA was left alone: it is no longer the demo's project.",
+    );
+  });
+
+  it('words the personal data report', () => {
+    const done = {
+      finishedAt: '2026-12-11T10:00:00.000Z',
+      attemptedAt: '2026-12-11T10:00:00.000Z',
+      reported: 4,
+      closed: 1,
+      failedStatus: null,
+      cycle: null,
+    };
+    expect(reportText(null, NOW)).toBe(
+      'Seams reports the people it stores to Atlassian once a week. The first report has not run yet.',
+    );
+    expect(reportText(done, NOW)).toBe(
+      'Personal data last reported to Atlassian 3d ago: 4 accounts, 1 closed and erased.',
+    );
+    expect(reportText({ ...done, reported: 1, closed: 0, failedStatus: 400 }, NOW)).toBe(
+      'Personal data last reported to Atlassian 3d ago: 1 account, 0 closed and erased. Atlassian refused one request (400); the next report sends it again.',
+    );
+    expect(
+      reportText(
+        { ...done, finishedAt: null, cycle: { startedAt: done.attemptedAt, after: 'x' } },
+        NOW,
+      ),
+    ).toBe(
+      'Personal data report in progress: 4 accounts reported so far. The next run does the rest.',
     );
   });
   it('writes the admin page lines', () => {

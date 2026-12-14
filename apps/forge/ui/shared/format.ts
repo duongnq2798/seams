@@ -1,5 +1,6 @@
 import type { SeamKind } from '@seams/core';
 import { SIGNATURE } from '../../src/domain/adf';
+import type { LastReport } from '../../src/domain/personal-data';
 import type { SweepRecord } from '../../src/ports';
 import type { DemoStatus, DemoSync, RemoveResult } from '../../src/services/demo';
 import { NOT_RECORDED } from '../../src/services/errors';
@@ -208,4 +209,19 @@ export function sweepText(r: SweepRecord | null, nowMs: number): string {
   const failed = r.failed > 0 ? `, ${r.failed} could not be read` : '';
   const rest = r.complete ? '' : ' The hourly check does the rest.';
   return `Last check ${ageText(r.finishedAt, nowMs)} ago: ${r.checked} ${r.checked === 1 ? 'ask' : 'asks'} checked, ${r.changed} changed${failed}.${rest}`;
+}
+
+/** The admin page's Privacy line. */
+export function reportText(r: LastReport | null, nowMs: number): string {
+  if (!r) {
+    return 'Seams reports the people it stores to Atlassian once a week. The first report has not run yet.';
+  }
+  const accounts = (n: number) => `${n} ${n === 1 ? 'account' : 'accounts'}`;
+  if (r.cycle) {
+    return `Personal data report in progress: ${accounts(r.reported)} reported so far. The next run does the rest.`;
+  }
+  const refused = r.failedStatus
+    ? ` Atlassian refused one request (${r.failedStatus}); the next report sends it again.`
+    : '';
+  return `Personal data last reported to Atlassian ${ageText(r.finishedAt, nowMs)} ago: ${accounts(r.reported)}, ${r.closed} closed and erased.${refused}`;
 }

@@ -11,6 +11,8 @@ import type { Deps } from '../ports';
 
 /** The weekly run gets 240 of its 300 seconds; the run after install or upgrade gets less. */
 export const PRIVACY_BUDGET_MS = 240_000;
+/** After install or upgrade the report shares a 25-second function with the table setup. */
+export const LIFECYCLE_REPORT_MS = 15_000;
 
 /** A refusal that skips its request (any 4xx but 429); the others stop the run. */
 const skipped = (status: number | null): boolean =>

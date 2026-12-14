@@ -3,7 +3,7 @@ import type { Settings } from '../../src/ports';
 import type { AdminView } from '../../src/services/admin';
 import type { DemoStatus, DemoSync, RemoveResult } from '../../src/services/demo';
 import { call } from '../shared/api';
-import { demoText, removedText, sweepText, syncText } from '../shared/format';
+import { demoText, removedText, reportText, sweepText, syncText } from '../shared/format';
 
 const SYNC_POLL_MS = 15_000;
 /** Ten minutes of polling, then the admin can reload the page. */
@@ -198,6 +198,16 @@ export function Admin() {
             {busy === 'check' ? 'Checking…' : 'Check asks now'}
           </button>
         </div>
+      </section>
+
+      <section aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacy</h2>
+        <p className="lede">
+          Seams stores Atlassian account IDs only: who asked, who was asked, each person's last team
+          and short-lived page caches. It reports them to Atlassian once a week and erases a person
+          when Atlassian says their account is closed.
+        </p>
+        <p className="muted">{reportText(view.privacy, now)}</p>
       </section>
     </main>
   );

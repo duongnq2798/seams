@@ -1,3 +1,4 @@
+import type { LastReport } from '../domain/personal-data';
 import type { Deps, Settings, SweepRecord } from '../ports';
 import { type DemoStatus, demoStatus } from './demo';
 import { ADMINS_ONLY, BAD_DAYS, UserError } from './errors';
@@ -10,6 +11,7 @@ export interface AdminView {
   demo: DemoStatus;
   settings: Settings;
   lastSweep: SweepRecord | null;
+  privacy: LastReport | null;
 }
 
 /** The admin page is only shown to Jira admins; its resolver checks again. */
@@ -18,12 +20,13 @@ export async function requireAdmin(d: Deps): Promise<void> {
 }
 
 export async function adminView(d: Deps): Promise<AdminView> {
-  const [demo, settings, lastSweep] = await Promise.all([
+  const [demo, settings, lastSweep, privacy] = await Promise.all([
     demoStatus(d),
     d.state.settings(),
     d.state.lastSweep(),
+    d.state.lastReport(),
   ]);
-  return { demo, settings, lastSweep };
+  return { demo, settings, lastSweep, privacy };
 }
 
 export async function saveSettings(input: { staleDays: unknown }, d: Deps): Promise<Settings> {
