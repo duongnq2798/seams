@@ -4,7 +4,7 @@ The text for the listing form, kept here so it is reviewed like code.
 
 ## Which app is listed
 
-- **Listed app:** "Seams", Forge app `<listing app id, Task 7>`, in the developer space of the partner Vestiarion. Built from the same `main` branch as the Codegeist entry.
+- **Listed app:** "Seams", Forge app `27114371-d174-45e1-9ddd-9f866b2f70af`, in the developer space of the partner Vestiarion. Built from the same `main` branch as the Codegeist entry.
 - **Codegeist entry:** Forge app `e5166bc4-8bd1-45c8-9ab9-5618ae8f761b`, distributed by installation link. It is not listed, so the judges' link keeps working through judging.
 - Both apps run the same code; only `app.id` differs at deploy time (`apps/forge/scripts/deploy-listing.sh`).
 
