@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ERASED_ACCOUNT } from '../../src/domain/personal-data';
 import { type KeyValue, KvsState, readSettings } from '../../src/infra/kvs';
 
 function memory(): KeyValue & { data: Map<string, unknown> } {
@@ -12,10 +13,70 @@ function memory(): KeyValue & { data: Map<string, unknown> } {
     delete: async (key) => {
       data.delete(key);
     },
+    list: async (prefix) =>
+      [...data].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => ({ key, value })),
   };
 }
 
 describe('KvsState', () => {
+  it('lists the people it stores: last teams, cached pages and their contents, the demo lead', async () => {
+    const store = memory();
+    const state = new KvsState(store);
+    await state.saveLastTeam('acc-a', 'team-1');
+    await state.saveCachedPage('acc-b:team-1', {
+      builtAt: '2026-12-13T00:00:00.000Z',
+      seams: [{ contact: { accountId: 'acc-c', name: 'Cy' } }],
+    });
+    store.data.set('demo', {
+      projectKey: 'SEAM',
+      stage: 'done',
+      progress: 0,
+      teams: [
+        { id: 't1', name: 'A' },
+        { id: 't2', name: 'B' },
+      ],
+      fieldId: 'customfield_10001',
+      leadAccountId: 'acc-d',
+      keys: {},
+      startedAt: '2026-12-10T00:00:00.000Z',
+      finishedAt: '2026-12-10T00:01:00.000Z',
+    });
+    expect(await state.personalEntries()).toEqual([
+      { accountId: 'acc-a', updatedAt: '' },
+      { accountId: 'acc-b', updatedAt: '2026-12-13T00:00:00.000Z' },
+      { accountId: 'acc-c', updatedAt: '2026-12-13T00:00:00.000Z' },
+      { accountId: 'acc-d', updatedAt: '2026-12-10T00:00:00.000Z' },
+    ]);
+  });
+
+  it('erases an account: its last team and every cached page it owns or that names it', async () => {
+    const store = memory();
+    const state = new KvsState(store);
+    await state.saveLastTeam('acc-gone', 'team-1');
+    await state.saveLastTeam('acc-a', 'team-1');
+    await state.saveCachedPage('acc-gone:team-1', { builtAt: 'x' });
+    await state.saveCachedPage('acc-a:team-1', { seams: [{ contact: { accountId: 'acc-gone' } }] });
+    await state.saveCachedPage('acc-a:team-2', { seams: [{ contact: { accountId: 'acc-b' } }] });
+    await state.eraseAccount('acc-gone');
+    expect([...store.data.keys()].sort()).toEqual(['page:acc-a:team-2', 'team:acc-a']);
+    expect(ERASED_ACCOUNT).toBe('erased-account');
+  });
+
+  it('keeps the last personal data report', async () => {
+    const state = new KvsState(memory());
+    expect(await state.lastReport()).toBeNull();
+    const r = {
+      finishedAt: '2026-12-14T10:00:00.000Z',
+      attemptedAt: '2026-12-14T10:00:00.000Z',
+      reported: 2,
+      closed: 0,
+      failedStatus: null,
+      cycle: null,
+    };
+    await state.saveLastReport(r);
+    expect(await state.lastReport()).toEqual(r);
+  });
+
   it('remembers the last team per person', async () => {
     const store = memory();
     const state = new KvsState(store);

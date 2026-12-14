@@ -9,6 +9,7 @@ import { JiraWorkItems } from './jira-items';
 import { JiraComments, JiraUsers } from './jira-people';
 import { forgeKeyValue, KvsState } from './kvs';
 import { consoleLog, currentAppId, forgeGraph } from './platform';
+import { forgePrivacy } from './privacy';
 import { SqlAskStore } from './sql';
 
 /** The production wiring, built per invocation (the app id comes from the invocation). */
@@ -24,5 +25,6 @@ export function forgeDeps(): Deps {
     asks: new SqlAskStore(forgeSql, ensureSchema),
     state: new KvsState(forgeKeyValue),
     demo: new JiraDemo(forgeJiraAs),
+    privacy: forgePrivacy,
   };
 }

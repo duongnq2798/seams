@@ -1,5 +1,6 @@
 import type { AskRecord, AskStatus, ItemFacts, TeamRef, WaitedItemState } from '@seams/core';
 import type { DemoState } from './domain/demo-state';
+import type { LastReport, ReportedAccount } from './domain/personal-data';
 import type { QueryName } from './queries/cypher';
 
 /** Background work runs as the app; a person's request runs as that person. */
@@ -98,6 +99,10 @@ export interface AskStore {
   deleteOlderThan(iso: string): Promise<number>;
   /** Deletes the asks made on demo items; returns how many. */
   deleteDemo(): Promise<number>;
+  /** Every account ID in the asks table (asker and recipient of each row) with the row's newest time. */
+  accountRows(): Promise<{ accountId: string | null; updatedAt: string }[]>;
+  /** A closed account: deletes the asks it made and clears it where it was the recipient. */
+  eraseAccount(accountId: string): Promise<{ deleted: number; cleared: number }>;
   /** Takes a short-lived lock; `holdMs` is how long a lock left behind blocks others (default a day). */
   claim(pairKey: string, nowIso: string, holdMs?: number): Promise<boolean>;
   release(pairKey: string): Promise<void>;
@@ -163,6 +168,21 @@ export interface StatePort {
   saveSettings(settings: Settings): Promise<void>;
   lastSweep(): Promise<SweepRecord | null>;
   saveLastSweep(record: SweepRecord): Promise<void>;
+  /** Every person the key-value store names: last teams, cached pages (owner and contents), demo lead. */
+  personalEntries(): Promise<{ accountId: string; updatedAt: string }[]>;
+  /** Drops every cached page the account owns or that names it; returns how many. */
+  dropPagesNaming(accountId: string): Promise<number>;
+  /** A closed account: its last team and every cached page it owns or that names it. */
+  eraseAccount(accountId: string): Promise<void>;
+  lastReport(): Promise<LastReport | null>;
+  saveLastReport(report: LastReport): Promise<void>;
+}
+
+/** Atlassian's personal data reporting API, as the app. Rejects with the Response when refused. */
+export interface PrivacyPort {
+  report(
+    accounts: ReportedAccount[],
+  ): Promise<{ accountId: string; status: 'closed' | 'updated' }[]>;
 }
 
 export interface Deps {
@@ -176,4 +196,5 @@ export interface Deps {
   asks: AskStore;
   state: StatePort;
   demo: DemoPort;
+  privacy: PrivacyPort;
 }
