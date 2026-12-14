@@ -1,0 +1,34 @@
+// s03: admin page, the demo section as loaded (no button pressed). Real speed.
+import { APP, ENV, open, SITE } from './svlib.mjs';
+
+const s = await open();
+const { page } = s;
+await s.size();
+await page.goto(`${SITE}/jira/settings/apps/${APP}/${ENV}`);
+await s.size();
+await page.waitForTimeout(10000);
+const f = s.appFrame(new RegExp(ENV));
+await f.getByText(/^Demo loaded in project/).waitFor({ timeout: 40000 });
+await s.sleep(2000);
+s.cur = { x: 1250, y: 420 };
+await s.pointer();
+await s.record('s03-demo');
+const intro = f.getByText(/^Load demo creates one project/);
+await s.until(0.8);
+await s.hoverOn(intro, 1.5, 0.15, 0.2);
+s.mark('intro a');
+await s.until(3.2);
+await s.hoverOn(intro, 1.6, 0.55, 0.2);
+s.mark('intro b');
+await s.until(6.0);
+await s.hoverOn(f.getByText(/^Demo loaded in project/), 1.4, 0.3);
+s.mark('loaded');
+await s.until(9.0);
+await s.hoverOn(f.getByText(/^Demo loaded in project/), 1.5, 0.75);
+s.mark('teams');
+await s.until(12.0);
+await s.hoverOn(f.getByText(/^The Teamwork Graph shows all/), 1.4, 0.45);
+s.mark('graph');
+await s.until(16.0);
+await s.stop('s03-demo');
+await s.done();

@@ -7,3 +7,6 @@ coverage/
 .superpowers/
 apps/forge/static/
 *.tsbuildinfo
+
+# Rendered demo video (published on YouTube, not kept in git)
+video-output/

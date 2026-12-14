@@ -1,0 +1,9 @@
+# Working files: recordings, narration audio, cut clips and renders are rebuilt from the scripts here.
+site.txt
+takes/
+vo/
+build/
+logs/
+remotion/node_modules/
+remotion/out/
+remotion/public/

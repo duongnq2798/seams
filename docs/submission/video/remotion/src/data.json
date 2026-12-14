@@ -1,0 +1,417 @@
+{
+  "lead": 0.5,
+  "scenes": [
+    {
+      "id": "s01-title",
+      "kind": "card",
+      "seconds": 15.846,
+      "vo": 14.446,
+      "label": "",
+      "speeds": [],
+      "captions": [
+        {
+          "text": "This is Seams, a Forge app for Jira.",
+          "start": 0.5,
+          "end": 3.17
+        },
+        {
+          "text": "It shows a team lead which teams are stuck on",
+          "start": 3.681,
+          "end": 5.968
+        },
+        {
+          "text": "each other's work, how long each side has",
+          "start": 6.026,
+          "end": 8.488
+        },
+        {
+          "text": "waited, and who to ask.",
+          "start": 8.557,
+          "end": 10.171
+        },
+        {
+          "text": "Everything after the next card is the app",
+          "start": 10.775,
+          "end": 13.027
+        },
+        {
+          "text": "running live, in Jira.",
+          "start": 13.097,
+          "end": 14.896
+        }
+      ]
+    },
+    {
+      "id": "s02-why",
+      "kind": "card",
+      "seconds": 16.211,
+      "vo": 14.811,
+      "label": "",
+      "speeds": [],
+      "captions": [
+        {
+          "text": "Cross-team blockers hide in links.",
+          "start": 0.5,
+          "end": 2.485
+        },
+        {
+          "text": "One team's story waits on another team's task,",
+          "start": 2.868,
+          "end": 5.62
+        },
+        {
+          "text": "and nobody on either side is watching the",
+          "start": 5.771,
+          "end": 7.71
+        },
+        {
+          "text": "link.",
+          "start": 7.756,
+          "end": 8.163
+        },
+        {
+          "text": "Eight days later, someone finally asks.",
+          "start": 8.766,
+          "end": 11.228
+        },
+        {
+          "text": "Seams makes those seams visible, from the",
+          "start": 11.669,
+          "end": 14.014
+        },
+        {
+          "text": "Teamwork Graph.",
+          "start": 14.049,
+          "end": 15.268
+        }
+      ]
+    },
+    {
+      "id": "s03-demo",
+      "kind": "live",
+      "seconds": 16.0,
+      "vo": 14.158,
+      "label": "Admin page: the demo",
+      "speeds": [],
+      "captions": [
+        {
+          "text": "On the admin page, Load demo creates one",
+          "start": 0.5,
+          "end": 3.008
+        },
+        {
+          "text": "project with twenty-four work items, spread",
+          "start": 3.054,
+          "end": 5.713
+        },
+        {
+          "text": "over four of my own teams, with real blocks",
+          "start": 5.759,
+          "end": 8.522
+        },
+        {
+          "text": "links and epics between them.",
+          "start": 8.569,
+          "end": 9.962
+        },
+        {
+          "text": "In under a minute, the Teamwork Graph sees",
+          "start": 10.659,
+          "end": 12.841
+        },
+        {
+          "text": "every link between teams.",
+          "start": 12.934,
+          "end": 14.618
+        }
+      ]
+    },
+    {
+      "id": "s04-map",
+      "kind": "live",
+      "seconds": 28.0,
+      "vo": 23.432,
+      "label": "Seam map",
+      "speeds": [],
+      "captions": [
+        {
+          "text": "This is the seam map for AWS Support.",
+          "start": 0.5,
+          "end": 3.019
+        },
+        {
+          "text": "The teams we share work with sit around us,",
+          "start": 3.461,
+          "end": 5.759
+        },
+        {
+          "text": "and a dashed line means someone on that seam",
+          "start": 5.933,
+          "end": 8.046
+        },
+        {
+          "text": "has no assignee.",
+          "start": 8.116,
+          "end": 9.184
+        },
+        {
+          "text": "Pick Legal:",
+          "start": 9.625,
+          "end": 10.357
+        },
+        {
+          "text": "the pair panel shows we wait on them twice,",
+          "start": 10.74,
+          "end": 13.132
+        },
+        {
+          "text": "they wait on us once, and the oldest wait.",
+          "start": 13.341,
+          "end": 15.941
+        },
+        {
+          "text": "Below, only the seams with Legal remain.",
+          "start": 16.545,
+          "end": 19.052
+        },
+        {
+          "text": "Every seam explains itself:",
+          "start": 19.563,
+          "end": 21.235
+        },
+        {
+          "text": "Why shows the graph path it came from.",
+          "start": 21.618,
+          "end": 23.905
+        }
+      ]
+    },
+    {
+      "id": "s05-ask",
+      "kind": "live",
+      "seconds": 22.8,
+      "vo": 21.394,
+      "label": "Seams panel on a work item",
+      "speeds": [
+        {
+          "from": 0.0,
+          "to": 5.12,
+          "speed": 1.25
+        },
+        {
+          "from": 5.12,
+          "to": 12.62,
+          "speed": 1.6
+        },
+        {
+          "from": 14.62,
+          "to": 15.72,
+          "speed": 4
+        }
+      ],
+      "captions": [
+        {
+          "text": "On a work item, the Seams panel lists the same",
+          "start": 0.5,
+          "end": 3.275
+        },
+        {
+          "text": "seams.",
+          "start": 3.321,
+          "end": 3.902
+        },
+        {
+          "text": "Ask suggests who to ask, and why:",
+          "start": 4.505,
+          "end": 7.153
+        },
+        {
+          "text": "here, the assignee of the item we wait on, a",
+          "start": 7.756,
+          "end": 10.903
+        },
+        {
+          "text": "test account.",
+          "start": 10.972,
+          "end": 11.797
+        },
+        {
+          "text": "Send posts a normal Jira comment, as me, with",
+          "start": 12.4,
+          "end": 15.581
+        },
+        {
+          "text": "a mention.",
+          "start": 15.628,
+          "end": 16.266
+        },
+        {
+          "text": "Seams then checks it every hour:",
+          "start": 16.963,
+          "end": 18.902
+        },
+        {
+          "text": "answered, resolved, or no reply.",
+          "start": 19.111,
+          "end": 21.862
+        }
+      ]
+    },
+    {
+      "id": "s06-rovo",
+      "kind": "live",
+      "seconds": 22.7,
+      "vo": 20.297,
+      "label": "Rovo agent: Seams",
+      "speeds": [
+        {
+          "from": 0.0,
+          "to": 2.7,
+          "speed": 3
+        },
+        {
+          "from": 2.7,
+          "to": 6.2,
+          "speed": 3
+        },
+        {
+          "from": 6.2,
+          "to": 8.35,
+          "speed": 6
+        },
+        {
+          "from": 9.85,
+          "to": 10.7,
+          "speed": 2
+        },
+        {
+          "from": 10.7,
+          "to": 12.325,
+          "speed": 8
+        },
+        {
+          "from": 12.325,
+          "to": 22.658,
+          "speed": 1.5
+        }
+      ],
+      "captions": [
+        {
+          "text": "The Seams agent in Rovo answers the same",
+          "start": 0.5,
+          "end": 2.718
+        },
+        {
+          "text": "question.",
+          "start": 2.764,
+          "end": 3.344
+        },
+        {
+          "text": "I ask what my team is waiting on.",
+          "start": 3.948,
+          "end": 5.655
+        },
+        {
+          "text": "It asks which team I mean, because I belong to",
+          "start": 6.351,
+          "end": 8.917
+        },
+        {
+          "text": "several.",
+          "start": 8.964,
+          "end": 9.509
+        },
+        {
+          "text": "Then it lists what AWS Support waits on, with",
+          "start": 10.113,
+          "end": 13.236
+        },
+        {
+          "text": "who to ask for each item, and the ask I just",
+          "start": 13.271,
+          "end": 15.686
+        },
+        {
+          "text": "sent.",
+          "start": 15.732,
+          "end": 16.255
+        },
+        {
+          "text": "It only reads:",
+          "start": 16.951,
+          "end": 17.915
+        },
+        {
+          "text": "asks are sent from the page or the panel.",
+          "start": 18.194,
+          "end": 20.748
+        }
+      ]
+    },
+    {
+      "id": "s07-admin",
+      "kind": "live",
+      "seconds": 14.1,
+      "vo": 10.162,
+      "label": "Admin page",
+      "speeds": [],
+      "captions": [
+        {
+          "text": "The admin page checks asks on demand, and",
+          "start": 0.5,
+          "end": 3.53
+        },
+        {
+          "text": "shows the weekly personal data report:",
+          "start": 3.577,
+          "end": 5.713
+        },
+        {
+          "text": "Seams stores account IDs only, and erases",
+          "start": 6.409,
+          "end": 9.37
+        },
+        {
+          "text": "closed accounts.",
+          "start": 9.451,
+          "end": 10.624
+        }
+      ]
+    },
+    {
+      "id": "s08-close",
+      "kind": "card",
+      "seconds": 19.243,
+      "vo": 15.543,
+      "label": "",
+      "speeds": [],
+      "captions": [
+        {
+          "text": "One persisted Cypher query walks team, work",
+          "start": 0.5,
+          "end": 3.112
+        },
+        {
+          "text": "item, blocks, work item, other team, in a",
+          "start": 3.182,
+          "end": 6.711
+        },
+        {
+          "text": "single call, as the person using it.",
+          "start": 6.793,
+          "end": 9.358
+        },
+        {
+          "text": "Seams runs on Atlassian, with no egress.",
+          "start": 10.055,
+          "end": 12.911
+        },
+        {
+          "text": "The code and every live proof are public.",
+          "start": 13.352,
+          "end": 16.011
+        }
+      ]
+    }
+  ]
+}

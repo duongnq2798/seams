@@ -1,0 +1,42 @@
+[
+  {
+    "id": "s01-title",
+    "screen": "card: Seams, which teams are stuck on each other's work",
+    "text": "This is Seams, a Forge app for Jira. It shows a team lead which teams are stuck on each other's work, how long each side has waited, and who to ask. Everything after the next card is the app running live, in Jira."
+  },
+  {
+    "id": "s02-why",
+    "screen": "card: a blocks link between two teams, nobody watching it, 8 days",
+    "text": "Cross-team blockers hide in links. One team's story waits on another team's task, and nobody on either side is watching the link. Eight days later, someone finally asks. Seams makes those seams visible, from the Teamwork Graph."
+  },
+  {
+    "id": "s03-demo",
+    "screen": "live: admin page, demo section as loaded",
+    "text": "On the admin page, Load demo creates one project with twenty-four work items, spread over four of my own teams, with real blocks links and epics between them. In under a minute, the Teamwork Graph sees every link between teams."
+  },
+  {
+    "id": "s04-map",
+    "screen": "live: seam map for AWS Support, pick Legal, Why",
+    "text": "This is the seam map for AWS Support. The teams we share work with sit around us, and a dashed line means someone on that seam has no assignee. Pick Legal: the pair panel shows we wait on them twice, they wait on us once, and the oldest wait. Below, only the seams with Legal remain. Every seam explains itself: Why shows the graph path it came from."
+  },
+  {
+    "id": "s05-ask",
+    "screen": "live: SEAMA-1, Seams panel, Ask on the Legal seam, Send",
+    "text": "On a work item, the Seams panel lists the same seams. Ask suggests who to ask, and why: here, the assignee of the item we wait on, a test account. Send posts a normal Jira comment, as me, with a mention. Seams then checks it every hour: answered, resolved, or no reply."
+  },
+  {
+    "id": "s06-rovo",
+    "screen": "live: Rovo, agent Seams, sped up",
+    "text": "The Seams agent in Rovo answers the same question. I ask what my team is waiting on. It asks which team I mean, because I belong to several. Then it lists what AWS Support waits on, with who to ask for each item, and the ask I just sent. It only reads: asks are sent from the page or the panel."
+  },
+  {
+    "id": "s07-admin",
+    "screen": "live: admin page, Check asks now, Privacy",
+    "text": "The admin page checks asks on demand, and shows the weekly personal data report: Seams stores account IDs only, and erases closed accounts."
+  },
+  {
+    "id": "s08-close",
+    "screen": "card: one Cypher query, Runs on Atlassian, repository",
+    "text": "One persisted Cypher query walks team, work item, blocks, work item, other team, in a single call, as the person using it. Seams runs on Atlassian, with no egress. The code and every live proof are public."
+  }
+]
