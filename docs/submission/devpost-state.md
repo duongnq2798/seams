@@ -1,6 +1,6 @@
 # Devpost draft state: Seams
 
-**Submitted on 14 Dec 2026 at about 14:23 ICT** to Codegeist 2026 (codegeist2026.devpost.com). Project page: https://devpost.com/software/seams-shd7op. Devpost confirmed "Project submitted!" and allows edits until the deadline, 22 Dec 2026 at 3:00 pm EST. Submission 1349070; it was first saved as a draft the same day. Devpost asked for a CAPTCHA before creating the project; the builder solved it.
+**Submitted on 14 Dec 2026 at about 21:21 ICT** to Codegeist 2026 (codegeist2026.devpost.com). Project page: https://devpost.com/software/seams-shd7op. Devpost confirmed "Project submitted!" and allows edits until the deadline, 22 Dec 2026 at 3:00 pm EST. Submission 1349070; it was first saved as a draft the same day. Devpost asked for a CAPTCHA before creating the project; the builder solved it.
 
 ## Fields saved
 
