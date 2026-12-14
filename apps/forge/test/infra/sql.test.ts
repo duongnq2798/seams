@@ -136,11 +136,22 @@ describe('ask storage', () => {
     const { sql, seen } = runner([dbRow]);
     const store = new SqlAskStore(sql, ready);
     await store.unresolved(null, 100);
-    expect(seen[0]?.statement).toContain('ORDER BY created_at, id LIMIT ?');
-    expect(seen[0]?.params).toEqual([100]);
+    expect(seen[0]?.statement).toContain('ORDER BY created_at, id LIMIT 100');
+    expect(seen[0]?.params).toEqual([]);
     await store.unresolved({ createdAt: ASK.createdAt, id: 'a1' }, 100);
     expect(seen[1]?.statement).toContain('(created_at > ? OR (created_at = ? AND id > ?))');
-    expect(seen[1]?.params).toEqual([ASK.createdAt, ASK.createdAt, 'a1', 100]);
+    expect(seen[1]?.params).toEqual([ASK.createdAt, ASK.createdAt, 'a1']);
+  });
+
+  // Forge SQL refused a bound LIMIT live (SQL_EXECUTION_ERROR on Check asks now), so the limit is
+  // written into the statement, as a whole number in range so nothing else can get in.
+  it('writes the page size into the statement as a safe whole number', async () => {
+    const { sql, seen } = runner([]);
+    const store = new SqlAskStore(sql, ready);
+    await store.unresolved(null, 2.7);
+    await store.unresolved(null, -5);
+    await store.unresolved(null, 1e9);
+    expect(seen.map((s) => s.statement.match(/LIMIT (\S+)$/)?.[1])).toEqual(['2', '1', '1000']);
   });
   it('deletes demo asks only', async () => {
     const { sql, seen } = runner();

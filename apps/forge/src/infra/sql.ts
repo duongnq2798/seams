@@ -131,14 +131,17 @@ export class SqlAskStore implements AskStore {
   async unresolved(after: AskCursor | null, limit: number): Promise<AskRecord[]> {
     await this.ready();
     const open = "status IN ('open', 'answered', 'stale')";
+    // Forge SQL refuses a bound LIMIT, so the page size goes into the text as a safe whole number.
+    const size = Math.min(1000, Math.max(1, Math.trunc(limit) || 1));
     const rows = after
       ? await this.sql.rows(
-          `SELECT * FROM ask WHERE ${open} AND (created_at > ? OR (created_at = ? AND id > ?)) ORDER BY created_at, id LIMIT ?`,
-          [after.createdAt, after.createdAt, after.id, limit],
+          `SELECT * FROM ask WHERE ${open} AND (created_at > ? OR (created_at = ? AND id > ?)) ORDER BY created_at, id LIMIT ${size}`,
+          [after.createdAt, after.createdAt, after.id],
         )
-      : await this.sql.rows(`SELECT * FROM ask WHERE ${open} ORDER BY created_at, id LIMIT ?`, [
-          limit,
-        ]);
+      : await this.sql.rows(
+          `SELECT * FROM ask WHERE ${open} ORDER BY created_at, id LIMIT ${size}`,
+          [],
+        );
     return rows.map(askOf);
   }
 
