@@ -21,3 +21,7 @@ $ bash apps/forge/scripts/deploy-listing.sh uninstall -e development --product j
 ✔ Uninstalled from the development environment in Jira on <site>.
 manifest restored (git diff --quiet after every command)
 ```
+
+## Graph check before the listing (Task 10, 14 Dec)
+
+The listing app's production version was installed on the development site with `deploy-listing.sh install -e production`, its Seams page opened, and then it was uninstalled. The first load said "The Teamwork Graph is busy. Try again in a minute."; after a minute, Refresh showed the map: "Graph sees all 5 cross-team links" for AWS Support (`listing-app-map.png`). No "queries are not registered" message. Uninstall: "Uninstalled from the production environment in Jira".
