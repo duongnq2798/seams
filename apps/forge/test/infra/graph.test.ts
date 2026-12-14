@@ -180,6 +180,31 @@ describe('GraphClient curated queries', () => {
     });
   });
 
+  it('retries a team list that came back empty with errors, and never calls it no teams', async () => {
+    const broken = {
+      data: { atlassianUserInTeams: { edges: [null, null] } },
+      errors: [{ message: 'Value annotated with @ARI did not contain valid ARI: 1234' }],
+    };
+    const good = {
+      data: {
+        atlassianUserInTeams: {
+          edges: [{ node: { id: `ari:cloud:identity::team/${TEAM}`, displayName: 'Team Pulse' } }],
+        },
+      },
+    };
+    const retried = transport([broken, good]);
+    expect(await new GraphClient(retried.send, keyOf).teamsOf('acc-1')).toEqual({
+      ok: true,
+      rows: [{ id: TEAM, name: 'Team Pulse' }],
+      partial: false,
+    });
+    const twice = transport([broken, broken]);
+    expect(await new GraphClient(twice.send, keyOf).teamsOf('acc-1')).toMatchObject({
+      ok: false,
+      kind: 'error',
+    });
+  });
+
   it('reads team members', async () => {
     const t = transport([
       {

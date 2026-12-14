@@ -119,18 +119,30 @@ export class GraphClient implements GraphPort {
     return { ok: true, rows, partial: true };
   }
 
+  /** The viewer's teams. A reply with errors and no usable team is retried once, then failed. */
   async teamsOf(accountId: string): Promise<GraphResult<TeamRef>> {
-    const reply = await this.call(TEAMS_QUERY, { u: userAri(accountId) });
-    if (!reply.ok) return reply;
-    const rows: TeamRef[] = [];
-    const edges = list(obj(reply.data.atlassianUserInTeams).edges);
-    for (const edge of edges) {
-      const node = obj(obj(edge).node);
-      const id = teamIdOf(str(node.id));
-      const name = str(node.displayName);
-      if (id && name) rows.push({ id, name });
+    let last: GraphResult<TeamRef> = { ok: false, kind: 'error', message: 'no reply' };
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const reply = await this.call(TEAMS_QUERY, { u: userAri(accountId) });
+      if (!reply.ok) {
+        last = reply;
+        continue;
+      }
+      const rows: TeamRef[] = [];
+      const edges = list(obj(reply.data.atlassianUserInTeams).edges);
+      for (const edge of edges) {
+        const node = obj(obj(edge).node);
+        const id = teamIdOf(str(node.id));
+        const name = str(node.displayName);
+        if (id && name) rows.push({ id, name });
+      }
+      if (reply.flawed && rows.length === 0) {
+        last = { ok: false, kind: 'error', message: 'team list came back with errors only' };
+        continue;
+      }
+      return { ok: true, rows, partial: reply.flawed || edges.length >= CURATED_PAGE };
     }
-    return { ok: true, rows, partial: reply.flawed || edges.length >= CURATED_PAGE };
+    return last;
   }
 
   async membersOf(teamId: string): Promise<GraphResult<Member>> {
