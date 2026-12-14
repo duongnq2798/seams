@@ -15,3 +15,14 @@ The version of your app [2.0.0] that was just deployed to [production] is eligib
 ```
 
 Exit 0. The development environment is at 4.1.0; Forge numbers each environment's major versions on its own, so production shows 2.0.0.
+
+## Step 3: sharing and the installation link (14 Dec 2026, approved in chat)
+
+Developer console → Seams → Distribution → Edit:
+
+- Distribution status: Sharing with anyone.
+- Company/Department: Seams. Customer support contact: the repository's issues page. Privacy policy: `PRIVACY.md` in the repository.
+- Stores personal data: Yes (account IDs, see `PRIVACY.md`).
+- Install this app onto: Jira.
+
+Console answers: "Distribution controls updated", then "Congratulations, you are ready to share". The installation link (signed, Jira) is in `README.md` and `JUDGES.md`. Opened in a new tab, it shows Atlassian's install screen for Seams by the admin (Seams), with Get app; not installed on the development site.

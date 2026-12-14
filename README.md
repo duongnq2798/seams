@@ -4,11 +4,11 @@ Seams is a Forge app for Jira. It shows a team lead where their team's work is t
 
 "Which teams are stuck on each other's work, and who owns the seam?"
 
-Built for Atlassian Codegeist 2026 (Apps for Software Teams; Teamwork Graph). Status: <status line, Task 8>.
+Built for Atlassian Codegeist 2026 (Apps for Software Teams; Teamwork Graph). Status: in production; the judges' installation link is below.
 
 ## Install
 
-<installation link, Task 8>
+**[Install Seams in Jira](https://developer.atlassian.com/console/install/e5166bc4-8bd1-45c8-9ab9-5618ae8f761b?signature=AYABeMci5rCzAAQ%2FO9PMhGWYmiYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBClMAmkR2XTTixmaDNOhQgwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDKWp1L1pwUmNJWXE1wIBEIA7deh6jmwG1Bpnw%2FW0FoqN335yhaeojh74uyUfAEw%2BnhBx9oMAW66f7CUVNDNuy0Ojcy%2FQ2Rkqf%2FNEGj4AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEOs%2FYNpIBoiH%2BWaOMnUn%2FpAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMXK4%2BN2I%2BybPba10fAgEQgDufvjbo0ooAvm0ubfLEAQ2gV%2FtWjqhfXyTk5T7idDcc555ab0K0fIs777jeEJgQRmRamu6LL0yhJTxewQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAcFzClltWnoX5ZsaYb%2FPiAMAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxtU3lnYDqd%2F0y8X94CARCAO7Df5DeZajecrPIhoaI3wETedIy6HX%2FTgdQZsYivLTvI7D6TWhTtUqprzPZP7Bq4%2Fn1GfQi0kuhLSYXRAgAAAAAMAAAQAAAAAAAAAAAAAAAAADont%2Bhsj3hdPIUfir5AuU%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADLB4wZNdNzvCsaDxGtvIwUjJT8GdBgxtF6DwBraLFPRIMgrgKJnRKeWd9fJdWaiQTIzl2XoZskTFdrLNvs1F98499c%3D&product=jira)**
 
 Installing needs a Jira admin (an organization admin approves the scopes). Judges: follow [JUDGES.md](JUDGES.md), about 10 minutes.
 
