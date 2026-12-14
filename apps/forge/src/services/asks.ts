@@ -83,11 +83,16 @@ export async function sendAsk(
   const now = d.clock.now();
   const earlier = await d.asks.forPair(seam.mineKey, seam.theirsKey);
   if (recentlyAsked(earlier, seam.mineKey, seam.theirsKey, now)) throw new UserError(ALREADY_ASKED);
+  const pairKey = `${seam.mineKey}|${seam.theirsKey}`;
+  if (!(await d.asks.claim(pairKey, now))) throw new UserError(ALREADY_ASKED);
 
-  const comment = await d.comments.post(
-    seam.waitingOnKey,
-    askAdf(input.recipientAccountId, message),
-  );
+  let comment: { id: string };
+  try {
+    comment = await d.comments.post(seam.waitingOnKey, askAdf(input.recipientAccountId, message));
+  } catch (error) {
+    await d.asks.release(pairKey).catch(() => undefined);
+    throw error;
+  }
   const ask: AskRecord = {
     id: d.newId(),
     createdAt: now,

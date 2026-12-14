@@ -81,6 +81,9 @@ export interface AskStore {
     change: { status: AskStatus; answeredAt: string | null; resolvedAt: string | null },
   ): Promise<void>;
   deleteOlderThan(iso: string): Promise<number>;
+  /** Takes the 24-hour ask claim for an item pair; false when someone holds it. Atomic. */
+  claim(pairKey: string, nowIso: string): Promise<boolean>;
+  release(pairKey: string): Promise<void>;
 }
 
 export interface Settings {

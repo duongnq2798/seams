@@ -31,7 +31,16 @@ export const MIGRATIONS: readonly (readonly [string, string])[] = [
   ['v002_index_ask_team', 'CREATE INDEX idx_ask_team ON ask (my_team_id, created_at)'],
   ['v003_index_ask_pair', 'CREATE INDEX idx_ask_pair ON ask (my_issue_key, their_issue_key)'],
   ['v004_index_ask_status', 'CREATE INDEX idx_ask_status ON ask (status)'],
+  [
+    'v005_create_ask_lock',
+    `CREATE TABLE IF NOT EXISTS ask_lock (
+      pair_key VARCHAR(80) NOT NULL PRIMARY KEY,
+      created_at VARCHAR(30) NOT NULL
+    )`,
+  ],
 ];
+
+const CLAIM_MS = 86_400_000;
 
 const COLUMNS = [
   'id',
@@ -138,6 +147,25 @@ export class SqlAskStore implements AskStore {
       change.resolvedAt,
       id,
     ]);
+  }
+
+  async claim(pairKey: string, nowIso: string): Promise<boolean> {
+    await this.ready();
+    const expired = new Date(Date.parse(nowIso) - CLAIM_MS).toISOString();
+    await this.sql.run('DELETE FROM ask_lock WHERE pair_key = ? AND created_at < ?', [
+      pairKey,
+      expired,
+    ]);
+    const inserted = await this.sql.run(
+      'INSERT IGNORE INTO ask_lock (pair_key, created_at) VALUES (?, ?)',
+      [pairKey, nowIso],
+    );
+    return inserted === 1;
+  }
+
+  async release(pairKey: string): Promise<void> {
+    await this.ready();
+    await this.sql.run('DELETE FROM ask_lock WHERE pair_key = ?', [pairKey]);
   }
 
   async deleteOlderThan(iso: string): Promise<number> {

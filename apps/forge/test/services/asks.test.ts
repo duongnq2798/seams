@@ -119,6 +119,35 @@ describe('sendAsk', () => {
   });
 });
 
+describe('sendAsk claims the pair first', () => {
+  it('refuses a concurrent second send, posting one comment', async () => {
+    const f = setup();
+    const results = await Promise.allSettled([sendAsk(send(), f.deps), sendAsk(send(), f.deps)]);
+    expect(f.comments.posted).toHaveLength(1);
+    const refused = results.filter((r) => r.status === 'rejected');
+    expect(refused).toHaveLength(1);
+    expect((refused[0] as PromiseRejectedResult).reason.message).toBe(ALREADY_ASKED);
+  });
+
+  it('refuses a resend after the comment posted but the record failed', async () => {
+    const f = setup();
+    f.asks.insertError = new Error('sql down');
+    await expect(sendAsk(send(), f.deps)).rejects.toThrow(NOT_RECORDED);
+    f.asks.insertError = null;
+    await expect(sendAsk(send(), f.deps)).rejects.toThrow(ALREADY_ASKED);
+    expect(f.comments.posted).toHaveLength(1);
+  });
+
+  it('releases the claim when the comment fails', async () => {
+    const f = setup();
+    f.comments.postError = new Error('403');
+    await expect(sendAsk(send(), f.deps)).rejects.toThrow('403');
+    f.comments.postError = null;
+    await sendAsk(send(), f.deps);
+    expect(f.comments.posted).toHaveLength(1);
+  });
+});
+
 describe('defaultMessage', () => {
   it('words epic-child seams and unknown dates', async () => {
     const draft = await askDraft({ accountId: ME, teamId: PULSE.id, seamId: SEAM }, setup().deps);

@@ -5,6 +5,9 @@ import type { QueryName } from '../queries/cypher';
 import { isConsentRequest } from '../services/errors';
 import { list, obj, str } from './json';
 
+/** Curated queries ask for one page of this size; a full page may mean more exist. */
+const CURATED_PAGE = 25;
+
 export type GraphTransport = (
   query: string,
   variables: Record<string, unknown>,
@@ -114,24 +117,26 @@ export class GraphClient implements GraphPort {
     const reply = await this.call(TEAMS_QUERY, { u: userAri(accountId) });
     if (!reply.ok) return reply;
     const rows: TeamRef[] = [];
-    for (const edge of list(obj(reply.data.atlassianUserInTeams).edges)) {
+    const edges = list(obj(reply.data.atlassianUserInTeams).edges);
+    for (const edge of edges) {
       const node = obj(obj(edge).node);
       const id = teamIdOf(str(node.id));
       const name = str(node.displayName);
       if (id && name) rows.push({ id, name });
     }
-    return { ok: true, rows, partial: false };
+    return { ok: true, rows, partial: edges.length >= CURATED_PAGE };
   }
 
   async membersOf(teamId: string): Promise<GraphResult<Member>> {
     const reply = await this.call(MEMBERS_QUERY, { t: teamAri(teamId) });
     if (!reply.ok) return reply;
     const rows: Member[] = [];
-    for (const edge of list(obj(reply.data.atlassianTeamMembers).edges)) {
+    const edges = list(obj(reply.data.atlassianTeamMembers).edges);
+    for (const edge of edges) {
       const node = obj(obj(edge).node);
       const accountId = str(node.accountId);
       if (accountId) rows.push({ accountId, name: str(node.name) || 'Unknown user' });
     }
-    return { ok: true, rows, partial: false };
+    return { ok: true, rows, partial: edges.length >= CURATED_PAGE };
   }
 }

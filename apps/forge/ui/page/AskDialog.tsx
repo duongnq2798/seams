@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AskDraft } from '../../src/services/asks';
 import { call } from './api';
+import { endsDialog } from './format';
 
 interface Props {
   teamId: string;
@@ -14,6 +15,7 @@ export function AskDialog({ teamId, seamId, onClose }: Props) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
 
   useEffect(() => {
     call<AskDraft>('askDraft', { teamId, seamId }).then(
@@ -33,8 +35,10 @@ export function AskDialog({ teamId, seamId, onClose }: Props) {
       await call('sendAsk', { teamId, seamId, recipientAccountId: recipient, message });
       onClose(true);
     } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
+      const text = (e as Error).message;
+      setError(text);
+      setBusy(endsDialog(text));
+      setSent(endsDialog(text));
     }
   };
 
@@ -72,8 +76,8 @@ export function AskDialog({ teamId, seamId, onClose }: Props) {
       )}
       {error && <p className="error">{error}</p>}
       <div className="row">
-        <button type="button" onClick={() => onClose(false)} disabled={busy}>
-          Cancel
+        <button type="button" onClick={() => onClose(sent)} disabled={busy && !sent}>
+          {sent ? 'Close' : 'Cancel'}
         </button>
         <button
           type="button"

@@ -60,6 +60,7 @@ describe('ask storage', () => {
       'v002_index_ask_team',
       'v003_index_ask_pair',
       'v004_index_ask_status',
+      'v005_create_ask_lock',
     ]);
   });
 
@@ -88,6 +89,34 @@ describe('ask storage', () => {
       null,
       false,
     ]);
+  });
+
+  it('claims a pair with INSERT IGNORE after clearing an expired claim', async () => {
+    const { sql, seen } = runner();
+    const store = new SqlAskStore(sql, ready);
+    expect(await store.claim('APP-1|API-9', '2026-12-11T10:00:00.000Z')).toBe(true);
+    expect(seen[0]).toEqual({
+      statement: 'DELETE FROM ask_lock WHERE pair_key = ? AND created_at < ?',
+      params: ['APP-1|API-9', '2026-12-10T10:00:00.000Z'],
+    });
+    expect(seen[1]?.statement).toBe(
+      'INSERT IGNORE INTO ask_lock (pair_key, created_at) VALUES (?, ?)',
+    );
+  });
+
+  it('reports a held claim when nothing was inserted, and releases one', async () => {
+    const seen: string[] = [];
+    const sql: SqlRunner = {
+      rows: async () => [],
+      run: async (statement) => {
+        seen.push(statement);
+        return 0;
+      },
+    };
+    const store = new SqlAskStore(sql, ready);
+    expect(await store.claim('APP-1|API-9', '2026-12-11T10:00:00.000Z')).toBe(false);
+    await store.release('APP-1|API-9');
+    expect(seen[2]).toBe('DELETE FROM ask_lock WHERE pair_key = ?');
   });
 
   it('reads unresolved asks and updates one', async () => {

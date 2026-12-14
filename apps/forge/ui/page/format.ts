@@ -1,4 +1,5 @@
 import type { SeamKind } from '@seams/core';
+import { NOT_RECORDED } from '../../src/services/errors';
 import type { AskView, Coverage, PageState } from '../../src/services/page';
 
 export function ageText(sinceIso: string | null, nowMs: number): string {
@@ -44,3 +45,10 @@ export const STATE_TEXT: Partial<Record<PageState, string>> = {
   graph_empty:
     'The graph has no data for this team yet. It may still be syncing, or the app may lack access.',
 };
+
+export function seamTags(seam: { unowned: boolean; statusKnown: boolean }): string[] {
+  return [...(seam.unowned ? ['Unowned'] : []), ...(seam.statusKnown ? [] : ['Status unknown'])];
+}
+
+/** The comment already went out, so the dialog must not offer Send again. */
+export const endsDialog = (message: string): boolean => message === NOT_RECORDED;

@@ -24,6 +24,7 @@ export const ALREADY_ASKED = 'This was already asked in the last 24 hours.';
 export const NOT_RECORDED =
   'The comment was posted, but Seams could not record the ask. It will not be tracked.';
 export const PICK_TEAM = 'Pick a team.';
+export const TEAMS_CUT = 'Seams lists your first 25 teams.';
 
 const CODE_RE = /^[A-Za-z0-9_.-]{1,64}$/;
 const token = (value: unknown): string | null =>

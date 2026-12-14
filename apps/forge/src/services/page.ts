@@ -27,6 +27,7 @@ import {
   PAGED_OUT,
   SOME_QUERIES_FAILED,
   STATUS_UNKNOWN,
+  TEAMS_CUT,
   UserError,
 } from './errors';
 
@@ -122,7 +123,7 @@ function emptyPage(teams: TeamRef[], state: PageState, nowIso: string): PageData
 
 function sharedMembersOf(result: GraphResult<CypherRow>): Map<string, string[]> {
   const out = new Map<string, string[]>();
-  if (!result.ok) return out;
+  if (!result.ok || result.partial) return out;
   for (const row of result.rows) {
     const accountId = text(row.u?.data.accountId);
     const teamId = row.t2 ? teamIdOf(row.t2.ari) : null;
@@ -196,6 +197,10 @@ async function buildTeamPage(
     }
   }
   const seams = buildSeams(team.id, rows, facts);
+  if (seams.some((s) => !s.statusKnown) && !notes.includes(STATUS_UNKNOWN)) {
+    notes.push(STATUS_UNKNOWN);
+    partial = true;
+  }
 
   const sharedByTeam = sharedMembersOf(shared);
   const candidates = seams.flatMap((s) =>
@@ -290,11 +295,15 @@ export async function loadPage(
   if (input.teamId === team.id) await d.state.saveLastTeam(input.accountId, team.id);
 
   const key = pageKey(input.accountId, team.id);
+  const withTeams = (page: PageData): PageData =>
+    teamsResult.partial && !page.notes.includes(TEAMS_CUT)
+      ? { ...page, teams, notes: [...page.notes, TEAMS_CUT] }
+      : { ...page, teams };
   if (!input.refresh) {
     const cached = readCached(await d.state.cachedPage(key), now);
-    if (cached) return { ...cached, teams };
+    if (cached) return withTeams(cached);
   }
   const page = await buildTeamPage(input.accountId, team, teams, d);
   await d.state.saveCachedPage(key, page);
-  return page;
+  return withTeams(page);
 }

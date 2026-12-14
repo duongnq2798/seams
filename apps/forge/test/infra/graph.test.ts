@@ -140,6 +140,25 @@ describe('GraphClient curated queries', () => {
     expect(t.calls[0]?.variables).toEqual({ u: 'ari:cloud:identity::user/acc-1' });
   });
 
+  it('marks a full page of 25 teams or members as cut', async () => {
+    const teams = Array.from({ length: 25 }, (_, i) => ({
+      node: {
+        id: `ari:cloud:identity::team/c818b7e6-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`,
+        displayName: `T${i}`,
+      },
+    }));
+    const members = Array.from({ length: 25 }, (_, i) => ({
+      node: { accountId: `acc-${i}`, name: `U${i}` },
+    }));
+    const t = transport([
+      { data: { atlassianUserInTeams: { edges: teams } } },
+      { data: { atlassianTeamMembers: { edges: members } } },
+    ]);
+    const client = new GraphClient(t.send, keyOf);
+    expect(await client.teamsOf('acc-1')).toMatchObject({ ok: true, partial: true });
+    expect(await client.membersOf(TEAM)).toMatchObject({ ok: true, partial: true });
+  });
+
   it('reads team members', async () => {
     const t = transport([
       {

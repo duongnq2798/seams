@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, askText, coverageText } from '../../ui/page/format';
+import { NOT_RECORDED } from '../../src/services/errors';
+import { ageText, askText, coverageText, endsDialog, seamTags } from '../../ui/page/format';
 
 const NOW = Date.parse('2026-12-14T10:00:00.000Z');
 
@@ -35,5 +36,16 @@ describe('format', () => {
       'Graph sees 3 of at least 100 cross-team links.',
     );
     expect(coverageText(null)).toBe('');
+  });
+
+  it('tags unowned and unknown-status seams', () => {
+    expect(seamTags({ unowned: true, statusKnown: true })).toEqual(['Unowned']);
+    expect(seamTags({ unowned: false, statusKnown: false })).toEqual(['Status unknown']);
+    expect(seamTags({ unowned: false, statusKnown: true })).toEqual([]);
+  });
+
+  it('ends the ask dialog when the comment already went out', () => {
+    expect(endsDialog(NOT_RECORDED)).toBe(true);
+    expect(endsDialog('Pick someone from the list.')).toBe(false);
   });
 });

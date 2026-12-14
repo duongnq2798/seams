@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-4000-8000-000000000000
+  id: ari:cloud:ecosystem::app/e5166bc4-8bd1-45c8-9ab9-5618ae8f761b
   runtime:
     name: nodejs24.x
 permissions:

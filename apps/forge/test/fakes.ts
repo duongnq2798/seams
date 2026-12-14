@@ -62,7 +62,11 @@ export function makeFakes() {
     waited: new Map<string, WaitedItemState>(),
   };
   const users = { profiles: new Map<string, Profile>() };
-  const asks = { rows: [] as AskRecord[], insertError: null as Error | null };
+  const asks = {
+    rows: [] as AskRecord[],
+    insertError: null as Error | null,
+    locks: new Map<string, string>(),
+  };
   const state = {
     lastTeam: new Map<string, string>(),
     pages: new Map<string, unknown>(),
@@ -130,6 +134,15 @@ export function makeFakes() {
       update: async (id, change) => {
         const row = asks.rows.find((a) => a.id === id);
         if (row) Object.assign(row, change);
+      },
+      claim: async (pairKey, nowIso) => {
+        const held = asks.locks.get(pairKey);
+        if (held && Date.parse(nowIso) - Date.parse(held) < 86_400_000) return false;
+        asks.locks.set(pairKey, nowIso);
+        return true;
+      },
+      release: async (pairKey) => {
+        asks.locks.delete(pairKey);
       },
       deleteOlderThan: async (iso) => {
         const before = asks.rows.length;

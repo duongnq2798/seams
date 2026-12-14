@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { PageData, SeamView } from '../../src/services/page';
 import { AskDialog } from './AskDialog';
 import { call } from './api';
-import { ageText, askText, coverageText, KIND_LABEL, STATE_TEXT } from './format';
+import { ageText, askText, coverageText, KIND_LABEL, STATE_TEXT, seamTags } from './format';
 
 function SeamRow({ seam, onAsk, now }: { seam: SeamView; onAsk?: () => void; now: number }) {
   const [why, setWhy] = useState(false);
@@ -13,7 +13,11 @@ function SeamRow({ seam, onAsk, now }: { seam: SeamView; onAsk?: () => void; now
         <span className="tag">{KIND_LABEL[seam.kind]}</span>
         <span>{seam.otherTeam.name}</span>
         <span className="muted">waiting {ageText(seam.since, now)}</span>
-        {seam.unowned && <span className="tag warn">Unowned</span>}
+        {seamTags(seam).map((tag) => (
+          <span key={tag} className="tag warn">
+            {tag}
+          </span>
+        ))}
         <span className="muted">{seam.weWait ? askText(seam.ask, now) : ''}</span>
       </div>
       <div className="row">

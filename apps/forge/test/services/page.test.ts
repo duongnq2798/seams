@@ -6,6 +6,7 @@ import {
   PAGED_OUT,
   SOME_QUERIES_FAILED,
   STATUS_UNKNOWN,
+  TEAMS_CUT,
 } from '../../src/services/errors';
 import { loadPage, pageKey, pathOf } from '../../src/services/page';
 import { ECHO, facts, ME, makeFakes, NOW, PULSE, seamCells } from '../fakes';
@@ -154,6 +155,40 @@ describe('loadPage', () => {
     const page = await loadPage({ accountId: ME }, f.deps);
     expect(page.seams[0]?.ask).toEqual({ status: 'open', createdAt: '2026-12-13T10:00:00.000Z' });
     expect(page.builtAt).toBe(NOW);
+  });
+});
+
+describe('loadPage honesty notes', () => {
+  it('notes unknown status when Jira leaves an issue out', async () => {
+    const f = withOneSeam();
+    f.items.facts.delete('API-39');
+    const page = await loadPage({ accountId: ME }, f.deps);
+    expect(page.seams[0]?.statusKnown).toBe(false);
+    expect(page.notes).toContain(STATUS_UNKNOWN);
+  });
+
+  it('skips shared-member contacts when that query was cut', async () => {
+    const f = withOneSeam();
+    f.items.facts.set('API-39', facts('API-39'));
+    const shared = {
+      u: { ari: 'ari:user', type: 'AtlassianUser', data: { accountId: 'acc-zed' } },
+      t2: { ari: `ari:cloud:identity::team/${ECHO.id}`, type: 'AtlassianTeam', data: {} },
+    };
+    f.users.profiles.set('acc-zed', { accountId: 'acc-zed', name: 'Zed', human: true });
+    f.graph.cypher.set('Q_SHARED_MEMBERS', { ok: true, rows: [shared], partial: false });
+    expect(
+      (await loadPage({ accountId: ME, refresh: true }, f.deps)).seams[0]?.contact?.accountId,
+    ).toBe('acc-zed');
+    f.graph.cypher.set('Q_SHARED_MEMBERS', { ok: true, rows: [shared], partial: true });
+    expect(
+      (await loadPage({ accountId: ME, refresh: true }, f.deps)).seams[0]?.contact?.accountId,
+    ).toBeNull();
+  });
+
+  it('notes a cut team list', async () => {
+    const f = withOneSeam();
+    f.graph.teams = { ok: true, rows: [PULSE], partial: true };
+    expect((await loadPage({ accountId: ME }, f.deps)).notes).toContain(TEAMS_CUT);
   });
 });
 
