@@ -1,3 +1,4 @@
+import type { TeamRef } from '@seams/core';
 /** An error whose message is safe and useful to show the person who caused it. */
 export class UserError extends Error {
   constructor(message: string) {
@@ -62,3 +63,18 @@ export const DEMO_NOT_STARTED = 'Press Load demo to start.';
 
 export const ADMINS_ONLY = 'Only Jira admins can change Seams settings or the demo.';
 export const BAD_DAYS = 'Pick a whole number of days from 1 to 30.';
+
+export const NO_TEAMS =
+  'You are not in any team in the Teamwork Graph, so Seams has nothing to show. Join a team in Jira (Teams in the top bar), then ask again.';
+
+const teamList = (teams: readonly TeamRef[]): string => {
+  const names = teams.map((t) => t.name);
+  return names.length <= 1
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+};
+
+export const whichTeam = (teams: readonly TeamRef[]) =>
+  `Which team? Your teams: ${teamList(teams)}.`;
+export const notYourTeam = (name: string, teams: readonly TeamRef[]) =>
+  `You are not in a team called "${name}". Your teams: ${teamList(teams)}.`;

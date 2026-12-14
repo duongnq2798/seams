@@ -81,4 +81,25 @@ describe('manifest', () => {
     });
     expect(manifest.resources).toContainEqual({ key: 'admin', path: 'static/admin' });
   });
+  it('declares the agent with two read-only actions', () => {
+    const actions = manifest.modules.action as unknown as {
+      key: string;
+      function: string;
+      actionVerb: string;
+      inputs: Record<string, { required: boolean }>;
+    }[];
+    expect(actions.map((a) => [a.key, a.function, a.actionVerb])).toEqual([
+      ['waiting-on-others', 'waiting-on-others-fn', 'GET'],
+      ['others-waiting-on-us', 'others-waiting-on-us-fn', 'GET'],
+    ]);
+    expect(actions.every((a) => a.inputs.team?.required === false)).toBe(true);
+    const agent = manifest.modules['rovo:agent']?.[0] as unknown as {
+      key: string;
+      actions: string[];
+    };
+    expect(agent).toMatchObject({
+      key: 'seams-agent',
+      actions: ['waiting-on-others', 'others-waiting-on-us'],
+    });
+  });
 });

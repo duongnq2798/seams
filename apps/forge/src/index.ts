@@ -1,4 +1,5 @@
 import Resolver from '@forge/resolver';
+import { actionHandlers } from './handlers/actions';
 import { adminCalls, type Call, pageCalls, panelCalls } from './handlers/resolvers';
 import { forgeDeps } from './infra/deps';
 import { ensureSchema } from './infra/forge-sql';
@@ -24,3 +25,7 @@ export async function hourlySweep(): Promise<void> {
 export async function onLifecycle(): Promise<void> {
   await ensureSchema();
 }
+
+const actions = actionHandlers(forgeDeps);
+export const waitingOnOthersAction = actions.waitingOnOthers;
+export const othersWaitingOnUsAction = actions.othersWaitingOnUs;
