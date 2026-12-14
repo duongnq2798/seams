@@ -1,4 +1,5 @@
 import type { AskRecord, AskStatus, ItemFacts, TeamRef, WaitedItemState } from '@seams/core';
+import type { DemoState } from './domain/demo-state';
 import type { QueryName } from './queries/cypher';
 
 /** Background work runs as the app; a person's request runs as that person. */
@@ -87,6 +88,8 @@ export interface AskStore {
     change: { status: AskStatus; answeredAt: string | null; resolvedAt: string | null },
   ): Promise<void>;
   deleteOlderThan(iso: string): Promise<number>;
+  /** Deletes the asks made on demo items; returns how many. */
+  deleteDemo(): Promise<number>;
   /** Takes the 24-hour ask claim for an item pair; false when someone holds it. Atomic. */
   claim(pairKey: string, nowIso: string): Promise<boolean>;
   release(pairKey: string): Promise<void>;
@@ -96,6 +99,32 @@ export interface Settings {
   staleDays: number;
 }
 
+export interface DemoIssueInput {
+  summary: string;
+  typeId: string;
+  parentKey?: string;
+}
+
+/** Jira writes for the demo project (spec section 13). */
+export interface DemoPort {
+  /** True when a project, live or in the trash, holds the key. As the app. */
+  keyTaken(key: string): Promise<boolean>;
+  /** A company-managed software project. As the app. */
+  createProject(input: { key: string; name: string; leadAccountId: string }): Promise<void>;
+  /** Issue type name to id. As the app. */
+  issueTypes(projectKey: string): Promise<Map<string, string>>;
+  /** One request; the keys come back in order. As the viewer. */
+  createIssues(projectKey: string, issues: readonly DemoIssueInput[]): Promise<string[]>;
+  /** Sets the Team field even when it is not on the edit screen. As the app. */
+  setTeam(issueKey: string, fieldId: string, teamId: string): Promise<void>;
+  /** False when Jira refuses that assignee. As the app. */
+  assign(issueKey: string, accountId: string): Promise<boolean>;
+  /** `blockerKey` blocks `blockedKey`. As the viewer. */
+  link(blockerKey: string, blockedKey: string): Promise<void>;
+  /** Moves the project to the Jira trash; a missing project is fine. As the app. */
+  deleteProject(key: string): Promise<void>;
+}
+
 export interface StatePort {
   lastTeam(accountId: string): Promise<string | null>;
   saveLastTeam(accountId: string, teamId: string): Promise<void>;
@@ -103,6 +132,9 @@ export interface StatePort {
   saveCachedPage(key: string, value: unknown): Promise<void>;
   dropCachedPage(key: string): Promise<void>;
   settings(): Promise<Settings>;
+  demo(): Promise<DemoState | null>;
+  saveDemo(state: DemoState): Promise<void>;
+  clearDemo(): Promise<void>;
 }
 
 export interface Deps {
@@ -115,4 +147,5 @@ export interface Deps {
   users: UsersPort;
   asks: AskStore;
   state: StatePort;
+  demo: DemoPort;
 }

@@ -1,7 +1,9 @@
 import type { AskRecord, ItemFacts, TeamRef, WaitedItemState } from '@seams/core';
+import type { DemoState } from '../src/domain/demo-state';
 import type {
   CrossTeamLinks,
   CypherRow,
+  DemoIssueInput,
   Deps,
   GraphResult,
   Member,
@@ -84,8 +86,30 @@ export function makeFakes() {
     pages: new Map<string, unknown>(),
     saveError: null as Error | null,
     settings: { staleDays: 3 } as Settings,
+    demo: null as DemoState | null,
   };
   let ids = 0;
+  const demo = {
+    taken: new Set<string>(),
+    types: new Map([
+      ['Epic', '10000'],
+      ['Story', '10001'],
+      ['Task', '10002'],
+      ['Bug', '10003'],
+    ]),
+    calls: [] as { op: string; args: unknown[] }[],
+    issues: 0,
+    /** Account ids Jira refuses as assignees. */
+    assignRefused: new Set<string>(),
+    /** The next call of this operation throws once. */
+    failOn: null as string | null,
+  };
+  const failOnce = (op: string) => {
+    if (demo.failOn === op) {
+      demo.failOn = null;
+      throw new Error(`${op} failed`);
+    }
+  };
   const deps: Deps = {
     log: {
       info: (message, data) => logs.push({ level: 'info', message, data }),
@@ -174,6 +198,11 @@ export function makeFakes() {
         asks.rows = asks.rows.filter((a) => a.createdAt >= iso);
         return before - asks.rows.length;
       },
+      deleteDemo: async () => {
+        const before = asks.rows.length;
+        asks.rows = asks.rows.filter((a) => !a.isDemo);
+        return before - asks.rows.length;
+      },
     },
     state: {
       lastTeam: async (acc) => state.lastTeam.get(acc) ?? null,
@@ -189,7 +218,46 @@ export function makeFakes() {
         state.pages.delete(key);
       },
       settings: async () => state.settings,
+      demo: async () => (state.demo ? structuredClone(state.demo) : null),
+      saveDemo: async (value) => {
+        state.demo = structuredClone(value);
+      },
+      clearDemo: async () => {
+        state.demo = null;
+      },
+    },
+    demo: {
+      keyTaken: async (key) => {
+        demo.calls.push({ op: 'keyTaken', args: [key] });
+        return demo.taken.has(key);
+      },
+      createProject: async (input) => {
+        failOnce('createProject');
+        demo.calls.push({ op: 'createProject', args: [input] });
+        demo.taken.add(input.key);
+      },
+      issueTypes: async () => demo.types,
+      createIssues: async (projectKey, issues: readonly DemoIssueInput[]) => {
+        failOnce('createIssues');
+        demo.calls.push({ op: 'createIssues', args: [projectKey, issues] });
+        return issues.map(() => `${projectKey}-${++demo.issues}`);
+      },
+      setTeam: async (issueKey, fieldId, teamId) => {
+        failOnce('setTeam');
+        demo.calls.push({ op: 'setTeam', args: [issueKey, fieldId, teamId] });
+      },
+      assign: async (issueKey, accountId) => {
+        demo.calls.push({ op: 'assign', args: [issueKey, accountId] });
+        return !demo.assignRefused.has(accountId);
+      },
+      link: async (blockerKey, blockedKey) => {
+        failOnce('link');
+        demo.calls.push({ op: 'link', args: [blockerKey, blockedKey] });
+      },
+      deleteProject: async (key) => {
+        demo.calls.push({ op: 'deleteProject', args: [key] });
+      },
     },
   };
-  return { deps, graph, items, comments, users, asks, state, logs };
+  return { deps, graph, items, comments, users, asks, state, logs, demo };
 }

@@ -178,4 +178,9 @@ export class SqlAskStore implements AskStore {
     await this.ready();
     return this.sql.run('DELETE FROM ask WHERE created_at < ?', [iso]);
   }
+
+  async deleteDemo(): Promise<number> {
+    await this.ready();
+    return this.sql.run('DELETE FROM ask WHERE is_demo = TRUE');
+  }
 }

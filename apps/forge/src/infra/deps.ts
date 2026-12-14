@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Deps } from '../ports';
 import { KEYS, keyLookup } from '../queries/registry';
+import { JiraDemo } from './demo';
 import { ensureSchema, forgeSql } from './forge-sql';
 import { GraphClient } from './graph';
 import { forgeJiraAs } from './jira';
@@ -22,5 +23,6 @@ export function forgeDeps(): Deps {
     users: new JiraUsers(forgeJiraAs),
     asks: new SqlAskStore(forgeSql, ensureSchema),
     state: new KvsState(forgeKeyValue),
+    demo: new JiraDemo(forgeJiraAs),
   };
 }

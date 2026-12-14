@@ -142,4 +142,9 @@ describe('ask storage', () => {
     expect(seen[1]?.statement).toContain('(created_at > ? OR (created_at = ? AND id > ?))');
     expect(seen[1]?.params).toEqual([ASK.createdAt, ASK.createdAt, 'a1', 100]);
   });
+  it('deletes demo asks only', async () => {
+    const { sql, seen } = runner();
+    expect(await new SqlAskStore(sql, ready).deleteDemo()).toBe(1);
+    expect(seen[0]?.statement).toBe('DELETE FROM ask WHERE is_demo = TRUE');
+  });
 });

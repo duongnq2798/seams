@@ -1,4 +1,5 @@
 import { kvs } from '@forge/kvs';
+import { type DemoState, readDemoState } from '../domain/demo-state';
 import type { Settings, StatePort } from '../ports';
 
 /** A key-value store with the calls Seams uses; @forge/kvs in production. */
@@ -53,5 +54,17 @@ export class KvsState implements StatePort {
 
   async settings(): Promise<Settings> {
     return readSettings(await this.store.get('settings'));
+  }
+
+  async demo(): Promise<DemoState | null> {
+    return readDemoState(await this.store.get('demo'));
+  }
+
+  async saveDemo(state: DemoState): Promise<void> {
+    await this.store.set('demo', state);
+  }
+
+  async clearDemo(): Promise<void> {
+    await this.store.delete('demo');
   }
 }
