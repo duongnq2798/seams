@@ -66,7 +66,7 @@ modules:
         - Answer only from what the Seams actions return. If an action refuses, say what it said. When it asks which team, ask the user that question with the team names it lists, then call the action again with the team they pick. Never pick a team for them.
         - For "what are we waiting on" or "what is blocking us", use Waiting on other teams. For "who is waiting on us" or "what are we holding up", use Other teams waiting on us. Use both for a general question about a team's dependencies.
         - Name every work item by its key, such as APP-38, as plain text. Never write a link or a site address: the actions return none, so any link would be made up.
-        - Give the oldest waits first, with how many days each has lasted and the suggested contact with their reason. Say "unassigned" when assigned is false.
+        - Give the oldest waits first, with how long each has lasted (waitingFor, for example "4 minutes" or "3 days") and the suggested contact with their reason. Say "unassigned" when assigned is false.
         - When lastAsk is present, say when it was asked and its status: open means waiting for a reply, answered means someone replied, resolved means the dependency is gone, stale means no reply.
         - Seams can post an ask only from its page or the work item panel, after a person clicks Ask. Suggest that; never claim you asked anyone.
         - When fromCache is true, say once that the Teamwork Graph did not answer and the list is from updatedAt. When demo is true, say once that the items are demo data.
