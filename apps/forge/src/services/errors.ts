@@ -48,3 +48,14 @@ export function errorName(error: unknown): string {
   if (typeof e.status === 'number') parts.push(`status=${e.status}`);
   return parts.join(' ');
 }
+
+export const NEED_TEAMS =
+  'Load demo needs you in at least two teams. Open Teams in the Jira top bar, create two teams with you as a member, then press Load demo again.';
+export const NO_TEAM_FIELD =
+  'This site has no Team field, so Seams cannot give demo work to teams.';
+export const KEYS_TAKEN =
+  'Projects already use the keys SEAM to SEAME, some perhaps in the Jira trash. Delete one of them for good, then press Load demo again.';
+export const DEMO_LOADED = (key: string) =>
+  `A Seams demo is already loaded in ${key}. Remove it first.`;
+export const NO_DEMO = 'There is no Seams demo to remove.';
+export const DEMO_NOT_STARTED = 'Press Load demo to start.';

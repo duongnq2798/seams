@@ -103,6 +103,8 @@ export async function sendAsk(
     await d.asks.release(pairKey).catch(() => undefined);
     throw error;
   }
+  const demo = await d.state.demo().catch(() => null);
+  const isDemo = !!demo && seam.mineKey.startsWith(`${demo.projectKey}-`);
   const ask: AskRecord = {
     id: d.newId(),
     createdAt: now,
@@ -117,7 +119,7 @@ export async function sendAsk(
     status: 'open',
     answeredAt: null,
     resolvedAt: null,
-    isDemo: false,
+    isDemo,
   };
   try {
     await d.asks.insert(ask);
