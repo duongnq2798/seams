@@ -71,6 +71,13 @@ describe('format', () => {
     );
   });
 
+  // Live: a fresh ask read "Asked 0m ago".
+  it('says an ask from the last minute was asked just now', () => {
+    const fresh = { status: 'open' as const, createdAt: '2026-12-14T09:59:30.000Z' };
+    expect(askText(fresh, NOW)).toBe('Asked just now');
+    expect(askButton(fresh, NOW)).toEqual({ label: 'Asked just now', disabled: true });
+  });
+
   it('disables Ask for a day after an ask', () => {
     expect(askButton(null, NOW)).toEqual({ label: 'Ask', disabled: false });
     expect(askButton({ status: 'open', createdAt: '2026-12-14T07:00:00.000Z' }, NOW)).toEqual({
@@ -111,7 +118,7 @@ describe('format', () => {
 
   it('previews the comment the way Jira will show it', () => {
     expect(previewText('Alana', 'Line one\nLine two')).toBe(
-      'Hi @Alana, Line one\nLine two\n(sent with Seams)',
+      'Hi @Alana,\nLine one\nLine two\n(sent with Seams)',
     );
     expect(previewText('Alana', '')).toBe('Hi @Alana,\n(sent with Seams)');
   });
@@ -198,6 +205,13 @@ describe('format', () => {
         NOW,
       ),
     ).toBe('Last check 5m ago: 4 asks checked, 1 changed.');
+    // Live: "1 asks checked".
+    expect(
+      sweepText(
+        { checked: 1, changed: 0, failed: 1, deleted: 0, complete: true, finishedAt: at },
+        NOW,
+      ),
+    ).toBe('Last check 5m ago: 1 ask checked, 0 changed, 1 could not be read.');
     expect(
       sweepText(
         { checked: 9, changed: 0, failed: 2, deleted: 0, complete: false, finishedAt: at },

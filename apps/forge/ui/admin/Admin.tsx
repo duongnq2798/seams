@@ -126,7 +126,7 @@ export function Admin() {
 
       <section aria-labelledby="demo-title">
         <h2 id="demo-title">Demo</h2>
-        <p className="muted">
+        <p className="lede">
           Load demo creates one project with 24 work items spread over up to four of your teams,
           with real links between them. Waits start now and grow on their own. Remove demo moves the
           project to the Jira trash and deletes asks made on it; your teams stay.

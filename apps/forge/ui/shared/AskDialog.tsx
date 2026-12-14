@@ -80,7 +80,6 @@ export function AskDialog({ teamId, seamId, onClose, inline = false }: Props) {
         <>
           <p className="muted">
             A comment on <span className="key">{draft.seam.waitingOnKey}</span>, posted as you.
-            {draft.seam.contact ? ` ${draft.seam.contact.reason}` : ''}
           </p>
           {draft.recipients.length === 0 ? (
             <p className="notice">
@@ -101,6 +100,10 @@ export function AskDialog({ teamId, seamId, onClose, inline = false }: Props) {
                   </option>
                 ))}
               </select>
+              {draft.seam.contact &&
+                (!draft.seam.contact.accountId || draft.seam.contact.accountId === recipient) && (
+                  <span className="hint">{draft.seam.contact.reason}</span>
+                )}
             </label>
           )}
           <label className="field">

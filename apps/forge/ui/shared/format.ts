@@ -31,11 +31,18 @@ export function durationText(ms: number): string {
   return `${Math.round(hours / 24)}d`;
 }
 
+/** "Asked just now" inside the first minute, then "Asked 5m ago". */
+function askedText(createdAt: string, nowMs: number): string {
+  return nowMs - Date.parse(createdAt) < 60_000
+    ? 'Asked just now'
+    : `Asked ${ageText(createdAt, nowMs)} ago`;
+}
+
 export function askText(ask: AskView | null, nowMs: number): string {
   if (!ask) return 'Not asked';
   switch (ask.status) {
     case 'open':
-      return `Asked ${ageText(ask.createdAt, nowMs)} ago`;
+      return askedText(ask.createdAt, nowMs);
     case 'stale':
       return `No reply for ${ageText(ask.createdAt, nowMs)}`;
     case 'answered':
@@ -53,7 +60,7 @@ export function askButton(
   nowMs: number,
 ): { label: string; disabled: boolean } {
   if (ask && nowMs - Date.parse(ask.createdAt) < ASK_AGAIN_MS) {
-    return { label: `Asked ${ageText(ask.createdAt, nowMs)} ago`, disabled: true };
+    return { label: askedText(ask.createdAt, nowMs), disabled: true };
   }
   return { label: 'Ask', disabled: false };
 }
@@ -102,8 +109,8 @@ export function contactText(c: ContactView): string {
 
 /** The ask comment as plain text, the way `askAdf` builds it. */
 export function previewText(name: string, message: string): string {
-  const [first = '', ...rest] = message.split('\n').map((line) => line.trimEnd());
-  return [`Hi @${name}${first ? `, ${first}` : ','}`, ...rest, SIGNATURE].join('\n');
+  const lines = message.trim() ? message.split('\n').map((line) => line.trimEnd()) : [];
+  return [`Hi @${name},`, ...lines, SIGNATURE].join('\n');
 }
 
 export type Tone = 'neutral' | 'amber' | 'red';
@@ -190,5 +197,5 @@ export function sweepText(r: SweepRecord | null, nowMs: number): string {
   if (!r) return 'No ask check has run yet.';
   const failed = r.failed > 0 ? `, ${r.failed} could not be read` : '';
   const rest = r.complete ? '' : ' The hourly check does the rest.';
-  return `Last check ${ageText(r.finishedAt, nowMs)} ago: ${r.checked} asks checked, ${r.changed} changed${failed}.${rest}`;
+  return `Last check ${ageText(r.finishedAt, nowMs)} ago: ${r.checked} ${r.checked === 1 ? 'ask' : 'asks'} checked, ${r.changed} changed${failed}.${rest}`;
 }

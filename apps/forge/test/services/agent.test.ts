@@ -1,6 +1,6 @@
 import type { TeamRef } from '@seams/core';
 import { describe, expect, it } from 'vitest';
-import { AGENT_MAX, agentSeams, chooseTeam, matchTeam } from '../../src/services/agent';
+import { AGENT_MAX, agentSeams, chooseTeam, matchTeam, waitWords } from '../../src/services/agent';
 import { BUSY, NO_TEAMS, notYourTeam, whichTeam } from '../../src/services/errors';
 import { loadPage, pageKey } from '../../src/services/page';
 import { ECHO, facts, ME, makeFakes, PULSE, seamCells } from '../fakes';
@@ -74,11 +74,20 @@ describe('agentSeams', () => {
       relation: 'APP-38 is blocked by API-39',
       waitingOn: 'API-39',
       waitingSince: '2026-12-09T08:00:00.000Z',
-      waitingDays: 5,
+      waitingFor: '5 days',
       assigned: true,
       suggestedContact: 'Alana',
       lastAsk: null,
     });
+  });
+
+  // Live: the agent said "Waiting for 0 days" for demo waits of a few minutes.
+  it('words short waits in minutes and hours, not as 0 days', () => {
+    expect(waitWords(4 * 60_000)).toBe('4 minutes');
+    expect(waitWords(60_000)).toBe('1 minute');
+    expect(waitWords(30_000)).toBe('under a minute');
+    expect(waitWords(3 * 3_600_000)).toBe('3 hours');
+    expect(waitWords(50 * 3_600_000)).toBe('2 days');
   });
 
   it('lists what other teams wait on from us', async () => {

@@ -458,7 +458,7 @@ button.node {
   flex-direction: column;
   align-items: center;
   min-width: 112px;
-  max-width: 140px;
+  max-width: 180px;
   padding: 6px 10px;
   border: 1px solid var(--s-border);
   border-radius: 8px;
@@ -482,6 +482,7 @@ button.node[aria-pressed="true"] {
 }
 .node-counts {
   color: var(--s-subtle);
+  white-space: nowrap;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -583,6 +584,16 @@ button.node[aria-pressed="true"] {
 }
 .admin p {
   max-width: 640px;
+}
+.lede {
+  color: var(--s-subtle);
+  font-size: 14px;
+  line-height: 20px;
+}
+.hint {
+  color: var(--s-subtlest);
+  font-size: 12px;
+  font-weight: 400;
 }
 .row {
   display: flex;

@@ -13,7 +13,6 @@ import {
 
 /** Seams per answer: enough to act on, small enough for the agent to read whole. */
 export const AGENT_MAX = 25;
-const DAY = 86_400_000;
 
 export interface AgentSeam {
   ourItem: string;
@@ -23,7 +22,8 @@ export interface AgentSeam {
   /** The item someone is waiting on. */
   waitingOn: string;
   waitingSince: string | null;
-  waitingDays: number | null;
+  /** In words, for example "4 minutes" or "3 days". */
+  waitingFor: string | null;
   /** Null when Seams could not read the item's assignee. */
   assigned: boolean | null;
   suggestedContact: string | null;
@@ -85,6 +85,18 @@ export function relationOf(seam: SeamView): string {
   }
 }
 
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+
+/** A wait in words: minutes under an hour, hours under two days, then days. */
+export function waitWords(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  if (minutes < 1) return 'under a minute';
+  if (minutes < 60) return plural(minutes, 'minute');
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return plural(hours, 'hour');
+  return plural(Math.floor(hours / 24), 'day');
+}
+
 function agentSeam(seam: SeamView, nowMs: number): AgentSeam {
   return {
     ourItem: seam.mineKey,
@@ -93,7 +105,7 @@ function agentSeam(seam: SeamView, nowMs: number): AgentSeam {
     relation: relationOf(seam),
     waitingOn: seam.waitingOnKey,
     waitingSince: seam.since,
-    waitingDays: seam.since ? Math.floor((nowMs - Date.parse(seam.since)) / DAY) : null,
+    waitingFor: seam.since ? waitWords(nowMs - Date.parse(seam.since)) : null,
     assigned: seam.waitingOnAssignee ? true : seam.unowned ? false : null,
     suggestedContact: seam.contact?.name ?? null,
     contactReason: seam.contact?.reason ?? null,
