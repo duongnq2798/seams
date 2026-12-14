@@ -38,3 +38,17 @@ ci  completed  success  (run 49243558366)
 ```
 
 Before the push, the whole history (50 commits) was scanned for site hostnames, personal email domains, Windows user paths, the admin's name and API key shapes: no matches. The repository is public with issues on; `PRIVACY.md` on `main` answers 200, so the support and privacy links given in the Distribution form now resolve. `docs/marketplace/listing.md` carries the repository URL.
+
+## Step 5: production deploy of the listing app (14 Dec 2026, approved in chat)
+
+```
+$ FORGE_BIN=<forge> bash apps/forge/scripts/deploy-listing.sh deploy -e production --non-interactive
+Entry app:   e5166bc4-8bd1-45c8-9ab9-5618ae8f761b (untouched)
+Listing app: 27114371-d174-45e1-9ddd-9f866b2f70af -> forge deploy -e production --non-interactive
+✔ Deployed
+Deployed Seams to the production environment.
+The version of your app [2.0.0] that was just deployed to [production] is eligible for the Runs on Atlassian program.
+manifest restored
+```
+
+The listing app is not shared and has no Marketplace listing yet (Task 10).
