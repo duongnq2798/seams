@@ -1,0 +1,49 @@
+/** An error whose message is safe and useful to show the person who caused it. */
+export class UserError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UserError';
+  }
+}
+
+export const NOT_REGISTERED =
+  'Seams is not fully set up for this app yet: its graph queries are not registered.';
+export const NOT_READY = 'Seams is getting ready. Try again in a minute.';
+export const BUSY = 'The Teamwork Graph is busy. Try again in a minute.';
+export const GRAPH_FAILED = 'Seams could not read the Teamwork Graph. Try again.';
+export const SOME_QUERIES_FAILED =
+  'Some dependency types could not be loaded, so this list may be incomplete.';
+export const PAGED_OUT = 'Seams reads the first 100 rows per dependency type; more exist.';
+export const STATUS_UNKNOWN =
+  'Jira status could not be read, so finished work may still be listed.';
+export const COVERAGE_UNKNOWN = 'Seams could not compare the graph with Jira this time.';
+export const NOT_OPEN = 'This dependency is no longer open. Refresh Seams.';
+export const BAD_MESSAGE = 'Write a message of up to 2,000 characters.';
+export const BAD_RECIPIENT = 'Pick someone from the list.';
+export const ALREADY_ASKED = 'This was already asked in the last 24 hours.';
+export const NOT_RECORDED =
+  'The comment was posted, but Seams could not record the ask. It will not be tracked.';
+export const PICK_TEAM = 'Pick a team.';
+
+const CODE_RE = /^[A-Za-z0-9_.-]{1,64}$/;
+const token = (value: unknown): string | null =>
+  typeof value === 'string' && CODE_RE.test(value) ? value : null;
+
+/**
+ * Forge's request that the user allow the app to act for them. It must reach the front end,
+ * which shows the "Allow access" prompt.
+ */
+export function isConsentRequest(error: unknown): boolean {
+  return error instanceof Error && error.name === 'NEEDS_AUTHENTICATION_ERR';
+}
+
+/** The error's name and safe codes; never the message, which can carry issue text. */
+export function errorName(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  const e = error as Error & { code?: unknown; status?: unknown };
+  const parts = [error.name];
+  const code = token(e.code);
+  if (code) parts.push(`code=${code}`);
+  if (typeof e.status === 'number') parts.push(`status=${e.status}`);
+  return parts.join(' ');
+}

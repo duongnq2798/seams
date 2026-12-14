@@ -1,0 +1,109 @@
+import type { AskRecord, AskStatus, ItemFacts, TeamRef, WaitedItemState } from '@seams/core';
+import type { QueryName } from './queries/cypher';
+
+/** Background work runs as the app; a person's request runs as that person. */
+export type Identity = 'app' | 'user';
+
+export interface Logger {
+  info(message: string, data?: Record<string, unknown>): void;
+  warn(message: string, data?: Record<string, unknown>): void;
+}
+
+export interface Clock {
+  /** ISO 8601, UTC. */
+  now(): string;
+}
+
+export type GraphFailure = 'not_registered' | 'not_ready' | 'bad_query' | 'throttled' | 'error';
+
+export type GraphResult<T> =
+  { ok: true; rows: T[]; partial: boolean } | { ok: false; kind: GraphFailure; message: string };
+
+/** One returned graph node: its ARI, type name and selected fields. */
+export interface Cell {
+  ari: string;
+  type: string;
+  data: Record<string, unknown>;
+}
+
+/** A Cypher row: column name (the RETURN variable) to node. */
+export type CypherRow = Record<string, Cell>;
+
+export interface Member {
+  accountId: string;
+  name: string;
+}
+
+export interface GraphPort {
+  cypher(name: QueryName, ari: string): Promise<GraphResult<CypherRow>>;
+  teamsOf(accountId: string): Promise<GraphResult<TeamRef>>;
+  membersOf(teamId: string): Promise<GraphResult<Member>>;
+}
+
+export interface CrossTeamLinks {
+  /** Unordered issue key pairs `A|B`, sorted inside. */
+  pairs: Set<string>;
+  truncated: boolean;
+}
+
+export interface WorkItemsPort {
+  /** The Jira Team field id, for example customfield_10001; null if the site has none. */
+  teamFieldId(): Promise<string | null>;
+  facts(keys: readonly string[]): Promise<Map<string, ItemFacts>>;
+  crossTeamBlocks(teamId: string, fieldId: string): Promise<CrossTeamLinks>;
+}
+
+export interface CommentsPort {
+  /** As the viewer. */
+  post(issueKey: string, body: unknown): Promise<{ id: string }>;
+  /** As the app. */
+  waitedState(issueKey: string, otherKey: string): Promise<WaitedItemState>;
+}
+
+export interface Profile {
+  accountId: string;
+  name: string;
+  human: boolean;
+}
+
+export interface UsersPort {
+  profiles(accountIds: readonly string[]): Promise<Map<string, Profile>>;
+}
+
+export interface AskStore {
+  insert(ask: AskRecord): Promise<void>;
+  forTeam(myTeamId: string, sinceIso: string): Promise<AskRecord[]>;
+  forPair(myIssueKey: string, theirIssueKey: string): Promise<AskRecord[]>;
+  /** Open, stale and answered asks. */
+  unresolved(): Promise<AskRecord[]>;
+  update(
+    id: string,
+    change: { status: AskStatus; answeredAt: string | null; resolvedAt: string | null },
+  ): Promise<void>;
+  deleteOlderThan(iso: string): Promise<number>;
+}
+
+export interface Settings {
+  staleDays: number;
+}
+
+export interface StatePort {
+  lastTeam(accountId: string): Promise<string | null>;
+  saveLastTeam(accountId: string, teamId: string): Promise<void>;
+  cachedPage(key: string): Promise<unknown>;
+  saveCachedPage(key: string, value: unknown): Promise<void>;
+  dropCachedPage(key: string): Promise<void>;
+  settings(): Promise<Settings>;
+}
+
+export interface Deps {
+  log: Logger;
+  clock: Clock;
+  newId(): string;
+  graph: GraphPort;
+  items: WorkItemsPort;
+  comments: CommentsPort;
+  users: UsersPort;
+  asks: AskStore;
+  state: StatePort;
+}
