@@ -14,6 +14,8 @@ export const BUSY = 'The Teamwork Graph is busy. Try again in a minute.';
 export const GRAPH_FAILED = 'Seams could not read the Teamwork Graph. Try again.';
 export const SOME_QUERIES_FAILED =
   'Some dependency types could not be loaded, so this list may be incomplete.';
+export const FLAWED_ROWS =
+  'The Teamwork Graph sent some rows with errors, so this list may be incomplete.';
 export const PAGED_OUT = 'Seams reads the first 100 rows per dependency type; more exist.';
 export const STATUS_UNKNOWN =
   'Jira status could not be read, so finished work may still be listed.';

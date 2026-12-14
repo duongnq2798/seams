@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUSY,
+  FLAWED_ROWS,
   NOT_READY,
   NOT_REGISTERED,
   PAGED_OUT,
@@ -112,10 +113,20 @@ describe('loadPage', () => {
       ok: true,
       rows: [seamCells('APP-38', 'API-39')],
       partial: true,
+      pagedOut: true,
     });
     const page = await loadPage({ accountId: ME }, f.deps);
     expect(page.state).toBe('partial');
     expect(page.notes).toContain(PAGED_OUT);
+  });
+
+  it('says some rows came with errors, not that more rows exist', async () => {
+    const f = withOneSeam();
+    f.graph.cypher.set('Q_BLOCKED_BY', { ok: true, rows: [], partial: true });
+    const page = await loadPage({ accountId: ME }, f.deps);
+    expect(page.state).toBe('partial');
+    expect(page.notes).toContain(FLAWED_ROWS);
+    expect(page.notes).not.toContain(PAGED_OUT);
   });
 
   it('keeps seams when Jira facts fail', async () => {

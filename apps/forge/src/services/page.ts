@@ -28,6 +28,7 @@ import {
   BUSY,
   COVERAGE_UNKNOWN,
   errorName,
+  FLAWED_ROWS,
   GRAPH_FAILED,
   isConsentRequest,
   NOT_READY,
@@ -241,9 +242,12 @@ async function buildTeamPage(
     d.log.warn('some graph queries failed', { kinds: failures.map((f) => f.kind) });
     notes.push(SOME_QUERIES_FAILED);
   }
-  if (results.some((r) => r.ok && r.partial)) {
+  if (results.some((r) => r.ok && r.pagedOut)) {
     partial = true;
     notes.push(PAGED_OUT);
+  } else if (results.some((r) => r.ok && r.partial)) {
+    partial = true;
+    notes.push(FLAWED_ROWS);
   }
   const rows = results.flatMap((result, i) =>
     result.ok

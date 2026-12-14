@@ -18,7 +18,15 @@ export interface Clock {
 export type GraphFailure = 'not_registered' | 'not_ready' | 'bad_query' | 'throttled' | 'error';
 
 export type GraphResult<T> =
-  { ok: true; rows: T[]; partial: boolean } | { ok: false; kind: GraphFailure; message: string };
+  | {
+      ok: true;
+      rows: T[];
+      /** Some rows may be missing. */
+      partial: boolean;
+      /** Partial because more pages exist than were read (not because rows came with errors). */
+      pagedOut?: boolean;
+    }
+  | { ok: false; kind: GraphFailure; message: string };
 
 /** One returned graph node: its ARI, type name and selected fields. */
 export interface Cell {
