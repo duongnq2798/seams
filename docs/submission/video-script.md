@@ -2,7 +2,7 @@
 
 Total length: 153 seconds (2 min 33 s, loudness -16 LUFS). Every scene between the cards is a live recording of Seams in Jira on the development site, with the demo loaded in project SEAMA.
 
-Video: <YouTube link, Task 9>
+Video: https://youtu.be/k8OmdLX1e8M
 
 ## Shot list
 

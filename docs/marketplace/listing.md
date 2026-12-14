@@ -48,7 +48,7 @@ Cross-team blockers hide in links nobody looks at. Seams walks the Atlassian Tea
 - Support: https://github.com/duongnq2798/seams/issues
 - Privacy policy: https://github.com/duongnq2798/seams/blob/main/PRIVACY.md
 - End user terms: Atlassian's standard Marketplace end user terms.
-- Demo video: <YouTube link, Task 9>
+- Demo video: https://youtu.be/k8OmdLX1e8M
 
 ## Review
 

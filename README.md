@@ -4,6 +4,8 @@ Seams is a Forge app for Jira. It shows a team lead where their team's work is t
 
 "Which teams are stuck on each other's work, and who owns the seam?"
 
+Demo video (2:33, live in Jira): https://youtu.be/k8OmdLX1e8M
+
 Built for Atlassian Codegeist 2026 (Apps for Software Teams; Teamwork Graph). Status: in production; the judges' installation link is below.
 
 ## Install
