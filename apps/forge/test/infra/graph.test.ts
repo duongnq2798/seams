@@ -159,6 +159,27 @@ describe('GraphClient curated queries', () => {
     expect(await client.membersOf(TEAM)).toMatchObject({ ok: true, partial: true });
   });
 
+  it('keeps curated data that comes with field errors, marked as cut', async () => {
+    const t = transport([
+      {
+        data: {
+          atlassianUserInTeams: {
+            edges: [
+              { node: { id: `ari:cloud:identity::team/${TEAM}`, displayName: 'Team Pulse' } },
+              null,
+            ],
+          },
+        },
+        errors: [{ message: 'Value annotated with @ARI did not contain valid ARI: 1234' }],
+      },
+    ]);
+    expect(await new GraphClient(t.send, keyOf).teamsOf('acc-1')).toEqual({
+      ok: true,
+      rows: [{ id: TEAM, name: 'Team Pulse' }],
+      partial: true,
+    });
+  });
+
   it('reads team members', async () => {
     const t = transport([
       {

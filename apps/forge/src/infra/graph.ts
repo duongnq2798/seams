@@ -53,8 +53,10 @@ export function rowOf(node: unknown): CypherRow {
   return row;
 }
 
+/** `flawed`: the reply carried data and errors, so some rows may be missing. */
 type Call =
-  { ok: true; data: Record<string, unknown> } | { ok: false; kind: GraphFailure; message: string };
+  | { ok: true; data: Record<string, unknown>; flawed: boolean }
+  | { ok: false; kind: GraphFailure; message: string };
 
 const messageOf = (errors: unknown) =>
   str(obj(list(errors)[0]).message).slice(0, 200) || 'Teamwork Graph error';
@@ -79,10 +81,12 @@ export class GraphClient implements GraphPort {
       };
     }
     const body = obj(raw);
-    if (list(body.errors).length > 0) {
+    const data = obj(body.data);
+    const hasData = Object.values(data).some((v) => v !== null && v !== undefined);
+    if (list(body.errors).length > 0 && !hasData) {
       return { ok: false, kind: classify(body.errors), message: messageOf(body.errors) };
     }
-    return { ok: true, data: obj(body.data) };
+    return { ok: true, data, flawed: list(body.errors).length > 0 };
   }
 
   async cypher(name: QueryName, ari: string): Promise<GraphResult<CypherRow>> {
@@ -91,6 +95,7 @@ export class GraphClient implements GraphPort {
       return { ok: false, kind: 'not_registered', message: `${name} has no key for this app` };
     }
     const rows: CypherRow[] = [];
+    let flawed = false;
     let after: string | undefined;
     for (let pageNo = 0; pageNo < this.maxPages; pageNo += 1) {
       const reply = await this.call(CYPHER_QUERY, {
@@ -102,11 +107,12 @@ export class GraphClient implements GraphPort {
         if (pageNo > 0 && reply.kind === 'throttled') return { ok: true, rows, partial: true };
         return reply;
       }
+      if (reply.flawed) flawed = true;
       const conn = obj(reply.data.customQuery);
       rows.push(...list(conn.edges).map((edge) => rowOf(obj(edge).node)));
       const info = obj(conn.pageInfo);
       if (info.hasNextPage !== true || typeof info.endCursor !== 'string') {
-        return { ok: true, rows, partial: false };
+        return { ok: true, rows, partial: flawed };
       }
       after = info.endCursor;
     }
@@ -124,7 +130,7 @@ export class GraphClient implements GraphPort {
       const name = str(node.displayName);
       if (id && name) rows.push({ id, name });
     }
-    return { ok: true, rows, partial: edges.length >= CURATED_PAGE };
+    return { ok: true, rows, partial: reply.flawed || edges.length >= CURATED_PAGE };
   }
 
   async membersOf(teamId: string): Promise<GraphResult<Member>> {
@@ -137,6 +143,6 @@ export class GraphClient implements GraphPort {
       const accountId = str(node.accountId);
       if (accountId) rows.push({ accountId, name: str(node.name) || 'Unknown user' });
     }
-    return { ok: true, rows, partial: edges.length >= CURATED_PAGE };
+    return { ok: true, rows, partial: reply.flawed || edges.length >= CURATED_PAGE };
   }
 }
