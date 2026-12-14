@@ -9,6 +9,7 @@ import {
   durationText,
   endsDialog,
   oldestFirst,
+  panelIntro,
   previewText,
   relationText,
   seamTags,
@@ -140,5 +141,24 @@ describe('format', () => {
     ];
     expect(withTeam(rows, null).map((r) => r.id)).toEqual([1, 2]);
     expect(withTeam(rows, 'orbit').map((r) => r.id)).toEqual([2]);
+  });
+
+  it('opens the panel with who owns the item, and why Ask is missing', () => {
+    const team = { id: 't', name: 'Team Pulse' };
+    const weWait = [{ weWait: true }] as never[];
+    expect(
+      panelIntro({ issueKey: 'APP-1', team: null, canAsk: false, seams: [], state: 'no_team' }),
+    ).toBe(
+      'No team owns APP-1 in the Teamwork Graph yet, so Seams has nothing to show. Set its Team field to see its cross-team dependencies.',
+    );
+    expect(
+      panelIntro({ issueKey: 'APP-1', team, canAsk: true, seams: [], state: 'no_seams' }),
+    ).toBe('No cross-team dependencies.');
+    expect(panelIntro({ issueKey: 'APP-1', team, canAsk: true, seams: weWait, state: 'ok' })).toBe(
+      'Owned by Team Pulse.',
+    );
+    expect(panelIntro({ issueKey: 'APP-1', team, canAsk: false, seams: weWait, state: 'ok' })).toBe(
+      'Owned by Team Pulse. Join Team Pulse to ask other teams from here.',
+    );
   });
 });

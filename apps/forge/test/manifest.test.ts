@@ -56,4 +56,20 @@ describe('manifest', () => {
       }
     }
   });
+  it('declares the issue panel with its own resolver and an icon', () => {
+    const panel = manifest.modules['jira:issuePanel']?.[0] as unknown as Record<string, unknown>;
+    expect(panel).toMatchObject({
+      key: 'seams-panel',
+      resource: 'panel',
+      resolver: { function: 'panel-resolver-fn' },
+      title: 'Seams',
+      icon: 'resource:icons;seams.svg',
+    });
+    expect(manifest.resources).toEqual(
+      expect.arrayContaining([
+        { key: 'panel', path: 'static/panel' },
+        { key: 'icons', path: 'assets/icons' },
+      ]),
+    );
+  });
 });

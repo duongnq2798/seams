@@ -18,6 +18,13 @@ modules:
       resolver:
         function: page-resolver-fn
       title: Seams
+  jira:issuePanel:
+    - key: seams-panel
+      resource: panel
+      resolver:
+        function: panel-resolver-fn
+      title: Seams
+      icon: resource:icons;seams.svg
   scheduledTrigger:
     - key: hourly-ask-check
       function: sweep-fn
@@ -34,6 +41,8 @@ modules:
   function:
     - key: page-resolver-fn
       handler: index.pageResolver
+    - key: panel-resolver-fn
+      handler: index.panelResolver
     - key: sweep-fn
       handler: index.hourlySweep
       timeoutSeconds: 300
@@ -42,3 +51,7 @@ modules:
 resources:
   - key: page
     path: static/page
+  - key: panel
+    path: static/panel
+  - key: icons
+    path: assets/icons

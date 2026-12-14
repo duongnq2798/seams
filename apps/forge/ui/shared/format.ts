@@ -1,7 +1,14 @@
 import type { SeamKind } from '@seams/core';
 import { SIGNATURE } from '../../src/domain/adf';
 import { NOT_RECORDED } from '../../src/services/errors';
-import type { AskView, ContactView, Coverage, PageState, SeamView } from '../../src/services/page';
+import type {
+  AskView,
+  ContactView,
+  Coverage,
+  PageState,
+  PanelData,
+  SeamView,
+} from '../../src/services/page';
 
 const DAY = 86_400_000;
 
@@ -139,4 +146,18 @@ export function withTeam<T extends { otherTeam: { id: string } }>(
   teamId: string | null,
 ): T[] {
   return teamId ? seams.filter((s) => s.otherTeam.id === teamId) : [...seams];
+}
+
+export function panelIntro(
+  p: Pick<PanelData, 'issueKey' | 'team' | 'canAsk' | 'seams' | 'state'>,
+): string {
+  if (p.state === 'no_team' || !p.team) {
+    return `No team owns ${p.issueKey} in the Teamwork Graph yet, so Seams has nothing to show. Set its Team field to see its cross-team dependencies.`;
+  }
+  if (p.state === 'no_seams') return 'No cross-team dependencies.';
+  const join =
+    !p.canAsk && p.seams.some((s) => s.weWait)
+      ? ` Join ${p.team.name} to ask other teams from here.`
+      : '';
+  return `Owned by ${p.team.name}.${join}`;
 }
