@@ -26,4 +26,16 @@
 | Additional info | Experience building with Forge | devpost-draft.md, same heading |
 | Additional info | AI tools | devpost-draft.md, same heading |
 
-The builder's own answers (country of residence, the Canada province field, the two self-ratings, the three eligibility checkboxes) were filled at the builder's request with the same answers given on the builder's earlier Codegeist entry, and the terms checkbox was ticked at the builder's request before submitting. Their values are not recorded here. No thumbnail or image gallery yet. Reloading both pages showed every saved value back.
+The builder's own answers (country of residence, the Canada province field, the two self-ratings, the three eligibility checkboxes) were filled at the builder's request with the same answers given on the builder's earlier Codegeist entry, and the terms checkbox was ticked at the builder's request before submitting. Their values are not recorded here. 
+## Images added after submission (14 Dec 2026)
+
+Made from the Marketplace highlight screenshots (demo data only) by a small script, 1500 x 1000 (3:2), kept in [devpost-images](devpost-images/):
+
+| Where | File | Caption |
+|---|---|---|
+| Thumbnail | 1-thumbnail.png | (logo, name, "Where your teams wait on each other", the map) |
+| Gallery 1 | 2-map.png | The seam map: your team in the middle, one line per team you share work with, and who waits on whom. |
+| Gallery 2 | 3-ask.png | The work item panel: its seams, who to ask and why, and an ask posted as a Jira comment in one click. |
+| Gallery 3 | 4-rovo.png | The Rovo agent Seams answers what your team is waiting on, from the same Teamwork Graph data. |
+
+After saving, the public page showed the video and the three images in its carousel and still listed the entry as submitted to Codegeist 2026. Reloading both pages showed every saved value back.
