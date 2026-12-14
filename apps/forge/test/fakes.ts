@@ -1,5 +1,6 @@
 import type { AskRecord, ItemFacts, TeamRef, WaitedItemState } from '@seams/core';
 import type { DemoState } from '../src/domain/demo-state';
+import { accountIdsIn, type LastReport } from '../src/domain/personal-data';
 import type {
   CrossTeamLinks,
   CypherRow,
@@ -89,6 +90,18 @@ export function makeFakes() {
     settings: { staleDays: 3 } as Settings,
     demo: null as DemoState | null,
     lastSweep: null as SweepRecord | null,
+    lastReport: null as LastReport | null,
+  };
+  const privacy = {
+    /** Accounts Atlassian answers as closed, or as updated. */
+    closed: new Set<string>(),
+    updated: new Set<string>(),
+    /** Every request's account IDs, refused ones included. */
+    sent: [] as string[][],
+    /** The updatedAt sent for each account, last request wins. */
+    times: new Map<string, string>(),
+    /** Statuses the next requests are refused with, in order; undefined means answered. */
+    failures: [] as (number | undefined)[],
   };
   let ids = 0;
   const demo = {
@@ -212,6 +225,26 @@ export function makeFakes() {
         asks.rows = asks.rows.filter((a) => !a.isDemo);
         return before - asks.rows.length;
       },
+      accountRows: async () =>
+        asks.rows.flatMap((a) => {
+          const updatedAt = a.resolvedAt ?? a.answeredAt ?? a.createdAt;
+          return [
+            { accountId: a.askerAccountId, updatedAt },
+            { accountId: a.recipientAccountId, updatedAt },
+          ];
+        }),
+      eraseAccount: async (accountId) => {
+        const before = asks.rows.length;
+        asks.rows = asks.rows.filter((a) => a.askerAccountId !== accountId);
+        let cleared = 0;
+        for (const a of asks.rows) {
+          if (a.recipientAccountId === accountId) {
+            a.recipientAccountId = null;
+            cleared += 1;
+          }
+        }
+        return { deleted: before - asks.rows.length, cleared };
+      },
     },
     state: {
       lastTeam: async (acc) => state.lastTeam.get(acc) ?? null,
@@ -242,6 +275,48 @@ export function makeFakes() {
       },
       clearDemo: async () => {
         state.demo = null;
+      },
+      personalEntries: async () => {
+        const out: { accountId: string; updatedAt: string }[] = [];
+        for (const acc of state.lastTeam.keys()) out.push({ accountId: acc, updatedAt: '' });
+        for (const [key, value] of state.pages) {
+          const builtAt = (value as { builtAt?: unknown } | undefined)?.builtAt;
+          const at = typeof builtAt === 'string' ? builtAt : '';
+          out.push({ accountId: key.slice(0, key.lastIndexOf(':')), updatedAt: at });
+          for (const id of accountIdsIn(value)) out.push({ accountId: id, updatedAt: at });
+        }
+        if (state.demo) {
+          out.push({ accountId: state.demo.leadAccountId, updatedAt: state.demo.startedAt });
+        }
+        return out;
+      },
+      dropPagesNaming: async (accountId) => {
+        let dropped = 0;
+        for (const [key, value] of [...state.pages]) {
+          if (
+            key.slice(0, key.lastIndexOf(':')) === accountId ||
+            accountIdsIn(value).has(accountId)
+          ) {
+            state.pages.delete(key);
+            dropped += 1;
+          }
+        }
+        return dropped;
+      },
+      eraseAccount: async (accountId) => {
+        state.lastTeam.delete(accountId);
+        for (const [key, value] of [...state.pages]) {
+          if (
+            key.slice(0, key.lastIndexOf(':')) === accountId ||
+            accountIdsIn(value).has(accountId)
+          ) {
+            state.pages.delete(key);
+          }
+        }
+      },
+      lastReport: async () => (state.lastReport ? structuredClone(state.lastReport) : null),
+      saveLastReport: async (value) => {
+        state.lastReport = structuredClone(value);
       },
     },
     demo: {
@@ -291,6 +366,21 @@ export function makeFakes() {
         demo.calls.push({ op: 'deleteProject', args: [idOrKey] });
       },
     },
+    privacy: {
+      report: async (accounts) => {
+        privacy.sent.push(accounts.map((a) => a.accountId));
+        for (const a of accounts) privacy.times.set(a.accountId, a.updatedAt);
+        const fail = privacy.failures.shift();
+        if (fail !== undefined) throw { status: fail };
+        return accounts.flatMap((a): { accountId: string; status: 'closed' | 'updated' }[] =>
+          privacy.closed.has(a.accountId)
+            ? [{ accountId: a.accountId, status: 'closed' as const }]
+            : privacy.updated.has(a.accountId)
+              ? [{ accountId: a.accountId, status: 'updated' as const }]
+              : [],
+        );
+      },
+    },
   };
-  return { deps, graph, items, comments, users, asks, state, logs, demo };
+  return { deps, graph, items, comments, users, asks, state, logs, demo, privacy };
 }

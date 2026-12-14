@@ -11,7 +11,21 @@ describe('admin', () => {
       demo: { phase: 'none', projectKey: null, done: 0, total: DEMO_TOTAL, teams: [] },
       settings: { staleDays: 3 },
       lastSweep: null,
+      privacy: null,
     });
+  });
+
+  it('shows the last personal data report', async () => {
+    const f = makeFakes();
+    f.state.lastReport = {
+      finishedAt: NOW,
+      attemptedAt: NOW,
+      reported: 4,
+      closed: 1,
+      failedStatus: null,
+      cycle: null,
+    };
+    expect((await adminView(f.deps)).privacy).toEqual(f.state.lastReport);
   });
 
   it('saves a whole number of days from 1 to 30 and refuses the rest', async () => {

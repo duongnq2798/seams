@@ -12,6 +12,7 @@ permissions:
     - read:graph:team:atlassian
     - read:graph:issue:jira
     - manage:jira-configuration
+    - report:personal-data
 modules:
   jira:globalPage:
     - key: seams-page
@@ -82,6 +83,9 @@ modules:
     - key: hourly-ask-check
       function: sweep-fn
       interval: hour
+    - key: weekly-personal-data
+      function: privacy-fn
+      interval: week
   trigger:
     - key: on-app-lifecycle
       function: lifecycle-fn
@@ -107,6 +111,9 @@ modules:
       timeoutSeconds: 300
     - key: lifecycle-fn
       handler: index.onLifecycle
+    - key: privacy-fn
+      handler: index.weeklyPrivacy
+      timeoutSeconds: 300
 resources:
   - key: page
     path: static/page

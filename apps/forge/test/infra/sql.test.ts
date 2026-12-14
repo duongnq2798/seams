@@ -126,6 +126,44 @@ describe('ask storage', () => {
     expect(seen[2]).toBe('DELETE FROM ask_lock WHERE pair_key = ?');
   });
 
+  it('lists the account IDs in the asks table with the newest time of each row', async () => {
+    const { sql, seen } = runner([
+      {
+        asker_account_id: 'acc-a',
+        recipient_account_id: 'acc-b',
+        updated_at: '2026-12-05T00:00:00.000Z',
+      },
+      {
+        asker_account_id: 'acc-c',
+        recipient_account_id: null,
+        updated_at: '2026-12-06T00:00:00.000Z',
+      },
+    ]);
+    const store = new SqlAskStore(sql, ready);
+    expect(await store.accountRows()).toEqual([
+      { accountId: 'acc-a', updatedAt: '2026-12-05T00:00:00.000Z' },
+      { accountId: 'acc-b', updatedAt: '2026-12-05T00:00:00.000Z' },
+      { accountId: 'acc-c', updatedAt: '2026-12-06T00:00:00.000Z' },
+      { accountId: null, updatedAt: '2026-12-06T00:00:00.000Z' },
+    ]);
+    expect(seen[0]?.statement).toBe(
+      'SELECT asker_account_id, recipient_account_id, COALESCE(resolved_at, answered_at, created_at) AS updated_at FROM ask',
+    );
+  });
+
+  it('erases an account: deletes its asks and clears it as recipient', async () => {
+    const { sql, seen } = runner();
+    const store = new SqlAskStore(sql, ready);
+    expect(await store.eraseAccount('acc-gone')).toEqual({ deleted: 1, cleared: 1 });
+    expect(seen).toEqual([
+      { statement: 'DELETE FROM ask WHERE asker_account_id = ?', params: ['acc-gone'] },
+      {
+        statement: 'UPDATE ask SET recipient_account_id = NULL WHERE recipient_account_id = ?',
+        params: ['acc-gone'],
+      },
+    ]);
+  });
+
   it('reads unresolved asks and updates one', async () => {
     const { sql, seen } = runner([dbRow]);
     const store = new SqlAskStore(sql, ready);

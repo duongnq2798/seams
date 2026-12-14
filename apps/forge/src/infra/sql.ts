@@ -186,4 +186,28 @@ export class SqlAskStore implements AskStore {
     await this.ready();
     return this.sql.run('DELETE FROM ask WHERE is_demo = TRUE');
   }
+
+  async accountRows(): Promise<{ accountId: string | null; updatedAt: string }[]> {
+    await this.ready();
+    const rows = await this.sql.rows(
+      'SELECT asker_account_id, recipient_account_id, COALESCE(resolved_at, answered_at, created_at) AS updated_at FROM ask',
+    );
+    return rows.flatMap((row) => {
+      const updatedAt = text(row.updated_at);
+      return [
+        { accountId: maybe(row.asker_account_id), updatedAt },
+        { accountId: maybe(row.recipient_account_id), updatedAt },
+      ];
+    });
+  }
+
+  async eraseAccount(accountId: string): Promise<{ deleted: number; cleared: number }> {
+    await this.ready();
+    const deleted = await this.sql.run('DELETE FROM ask WHERE asker_account_id = ?', [accountId]);
+    const cleared = await this.sql.run(
+      'UPDATE ask SET recipient_account_id = NULL WHERE recipient_account_id = ?',
+      [accountId],
+    );
+    return { deleted, cleared };
+  }
 }

@@ -42,7 +42,21 @@ describe('manifest', () => {
       'read:graph:team:atlassian',
       'read:graph:issue:jira',
       'manage:jira-configuration',
+      'report:personal-data',
     ]);
+  });
+
+  it('reports personal data weekly, with time to finish', () => {
+    expect(manifest.modules.scheduledTrigger).toEqual(
+      expect.arrayContaining([
+        { key: 'weekly-personal-data', function: 'privacy-fn', interval: 'week' },
+      ]),
+    );
+    expect(manifest.modules.function).toEqual(
+      expect.arrayContaining([
+        { key: 'privacy-fn', handler: 'index.weeklyPrivacy', timeoutSeconds: 300 },
+      ]),
+    );
   });
 
   it('points every function and resource reference at a declaration', () => {

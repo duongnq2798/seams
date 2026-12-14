@@ -1,5 +1,6 @@
-import { kvs } from '@forge/kvs';
+import { kvs, WhereConditions } from '@forge/kvs';
 import { type DemoState, readDemoState } from '../domain/demo-state';
+import { accountIdsIn, type LastReport, readLastReport } from '../domain/personal-data';
 import type { Settings, StatePort, SweepRecord } from '../ports';
 
 /** A key-value store with the calls Seams uses; @forge/kvs in production. */
@@ -7,6 +8,8 @@ export interface KeyValue {
   get(key: string): Promise<unknown>;
   set(key: string, value: unknown): Promise<void>;
   delete(key: string): Promise<void>;
+  /** Every entry whose key starts with the prefix. */
+  list(prefix: string): Promise<{ key: string; value: unknown }[]>;
 }
 
 export const forgeKeyValue: KeyValue = {
@@ -16,6 +19,18 @@ export const forgeKeyValue: KeyValue = {
   },
   delete: async (key) => {
     await kvs.delete(key);
+  },
+  list: async (prefix) => {
+    const out: { key: string; value: unknown }[] = [];
+    let cursor: string | undefined;
+    do {
+      let query = kvs.query().where('key', WhereConditions.beginsWith(prefix)).limit(100);
+      if (cursor) query = query.cursor(cursor);
+      const page = await query.getMany<unknown>();
+      for (const r of page.results) out.push({ key: r.key, value: r.value });
+      cursor = page.nextCursor;
+    } while (cursor);
+    return out;
   },
 };
 
@@ -44,6 +59,12 @@ export function readSweepRecord(value: unknown): SweepRecord | null {
     finishedAt: r.finishedAt,
   };
 }
+
+/**
+ * `page:<accountId>:<teamId>` -> the account that owns the cached page. Account IDs can hold a
+ * colon ("712020:<uuid>"); team IDs are UUIDs, so the owner is everything before the last colon.
+ */
+const pageOwner = (key: string) => key.slice('page:'.length, key.lastIndexOf(':'));
 
 export class KvsState implements StatePort {
   constructor(private readonly store: KeyValue) {}
@@ -95,5 +116,45 @@ export class KvsState implements StatePort {
 
   async saveLastSweep(record: SweepRecord): Promise<void> {
     await this.store.set('sweep:last', record);
+  }
+
+  async personalEntries(): Promise<{ accountId: string; updatedAt: string }[]> {
+    const out: { accountId: string; updatedAt: string }[] = [];
+    for (const { key } of await this.store.list('team:')) {
+      out.push({ accountId: key.slice('team:'.length), updatedAt: '' });
+    }
+    for (const { key, value } of await this.store.list('page:')) {
+      const builtAt = (value as { builtAt?: unknown } | undefined)?.builtAt;
+      const updatedAt = typeof builtAt === 'string' ? builtAt : '';
+      out.push({ accountId: pageOwner(key), updatedAt });
+      for (const accountId of accountIdsIn(value)) out.push({ accountId, updatedAt });
+    }
+    const demo = await this.demo();
+    if (demo) out.push({ accountId: demo.leadAccountId, updatedAt: demo.startedAt });
+    return out;
+  }
+
+  async dropPagesNaming(accountId: string): Promise<number> {
+    let dropped = 0;
+    for (const { key, value } of await this.store.list('page:')) {
+      if (pageOwner(key) === accountId || accountIdsIn(value).has(accountId)) {
+        await this.store.delete(key);
+        dropped += 1;
+      }
+    }
+    return dropped;
+  }
+
+  async eraseAccount(accountId: string): Promise<void> {
+    await this.store.delete(`team:${accountId}`);
+    await this.dropPagesNaming(accountId);
+  }
+
+  async lastReport(): Promise<LastReport | null> {
+    return readLastReport(await this.store.get('privacy:last'));
+  }
+
+  async saveLastReport(report: LastReport): Promise<void> {
+    await this.store.set('privacy:last', report);
   }
 }

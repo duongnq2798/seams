@@ -51,6 +51,13 @@ async function finish(f: Fakes): Promise<DemoStatus> {
 const ops = (f: Fakes, op: string) => f.demo.calls.filter((c) => c.op === op);
 
 describe('Load demo', () => {
+  // Plan 2 review minor 4: the message must say what to do.
+  it('tells the admin how to get a Team field', () => {
+    expect(NO_TEAM_FIELD).toBe(
+      'This site has no Team field, so Seams cannot give demo work to teams. The Team field comes with Atlassian Teams: ask an organization admin to turn on Teams for this site, then press Load demo again.',
+    );
+  });
+
   it('creates one project, 24 items with teams and assignees, and 8 links', async () => {
     const f = fourTeams();
     f.demo.taken.add('SEAM');

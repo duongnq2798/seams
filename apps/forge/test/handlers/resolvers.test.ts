@@ -35,6 +35,11 @@ describe('page resolver', () => {
     const reply = await pageCalls(() => f.deps).getPage?.({ payload: {}, context: ctx });
     expect(reply).toEqual({ ok: false, error: GENERIC_ERROR });
   });
+
+  // Plan 2 review minor 3: a demo step can fail after some writes, so never say nothing changed.
+  it('says only that it could not finish, never that nothing changed', () => {
+    expect(GENERIC_ERROR).toBe('Seams could not finish this. Try again.');
+  });
 });
 
 describe('timeZoneFrom', () => {
