@@ -64,6 +64,8 @@ export async function askDraft(
   if (suggested && !recipients.some((r) => r.accountId === suggested)) {
     recipients.unshift({ accountId: suggested, name: seam.contact?.name ?? 'Suggested contact' });
   }
+  // Never suggested (spec section 10), but listed last: a judge alone on a test site can ask themself.
+  recipients.push({ accountId: input.accountId, name: 'You', self: true });
   return {
     seam,
     recipients,

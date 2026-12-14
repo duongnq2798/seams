@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AskDraft } from '../../src/services/asks';
 import { call } from './api';
-import { endsDialog, previewText } from './format';
+import { askNotice, endsDialog, previewText } from './format';
 
 interface Props {
   teamId: string;
@@ -81,12 +81,10 @@ export function AskDialog({ teamId, seamId, onClose, inline = false }: Props) {
           <p className="muted">
             A comment on <span className="key">{draft.seam.waitingOnKey}</span>, posted as you.
           </p>
-          {draft.recipients.length === 0 ? (
-            <p className="notice">
-              Seams found no one in {otherTeam} to ask. Open {draft.seam.waitingOnKey} and comment
-              there instead.
-            </p>
-          ) : (
+          {askNotice(draft.recipients, otherTeam) && (
+            <p className="notice">{askNotice(draft.recipients, otherTeam)}</p>
+          )}
+          {draft.recipients.length > 0 && (
             <label className="field">
               To
               <select
