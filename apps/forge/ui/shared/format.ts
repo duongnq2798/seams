@@ -122,3 +122,21 @@ export function seamTags(seam: { unowned: boolean; statusKnown: boolean }): stri
 
 /** The comment already went out, so the dialog must not offer Send again. */
 export const endsDialog = (message: string): boolean => message === NOT_RECORDED;
+
+/** Oldest wait first; a wait whose start is unknown goes last. */
+export function oldestFirst<T extends { since: string | null }>(seams: readonly T[]): T[] {
+  return [...seams].sort((a, b) => {
+    if (a.since === b.since) return 0;
+    if (a.since === null) return 1;
+    if (b.since === null) return -1;
+    return a.since < b.since ? -1 : 1;
+  });
+}
+
+/** The seams with one other team, or all of them when no team is picked. */
+export function withTeam<T extends { otherTeam: { id: string } }>(
+  seams: readonly T[],
+  teamId: string | null,
+): T[] {
+  return teamId ? seams.filter((s) => s.otherTeam.id === teamId) : [...seams];
+}

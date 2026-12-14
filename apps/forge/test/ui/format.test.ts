@@ -8,11 +8,13 @@ import {
   coverageText,
   durationText,
   endsDialog,
+  oldestFirst,
   previewText,
   relationText,
   seamTags,
   updatedText,
   waitTone,
+  withTeam,
 } from '../../ui/shared/format';
 
 const NOW = Date.parse('2026-12-14T10:00:00.000Z');
@@ -121,5 +123,22 @@ describe('format', () => {
     expect(durationText(30 * 60_000)).toBe('30m');
     expect(durationText(5 * 3_600_000)).toBe('5h');
     expect(durationText(3 * 86_400_000)).toBe('3d');
+  });
+  it('lists the oldest wait first, unknown waits last', () => {
+    const rows = [
+      { id: 'b', since: '2026-12-12T00:00:00.000Z' },
+      { id: 'x', since: null },
+      { id: 'a', since: '2026-12-01T00:00:00.000Z' },
+    ];
+    expect(oldestFirst(rows).map((r) => r.id)).toEqual(['a', 'b', 'x']);
+  });
+
+  it('narrows the lists to the team picked on the map', () => {
+    const rows = [
+      { id: 1, otherTeam: { id: 'echo' } },
+      { id: 2, otherTeam: { id: 'orbit' } },
+    ];
+    expect(withTeam(rows, null).map((r) => r.id)).toEqual([1, 2]);
+    expect(withTeam(rows, 'orbit').map((r) => r.id)).toEqual([2]);
   });
 });
