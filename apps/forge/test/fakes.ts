@@ -282,7 +282,7 @@ export function makeFakes() {
         for (const [key, value] of state.pages) {
           const builtAt = (value as { builtAt?: unknown } | undefined)?.builtAt;
           const at = typeof builtAt === 'string' ? builtAt : '';
-          out.push({ accountId: key.split(':')[0] ?? '', updatedAt: at });
+          out.push({ accountId: key.slice(0, key.lastIndexOf(':')), updatedAt: at });
           for (const id of accountIdsIn(value)) out.push({ accountId: id, updatedAt: at });
         }
         if (state.demo) {
@@ -293,7 +293,10 @@ export function makeFakes() {
       dropPagesNaming: async (accountId) => {
         let dropped = 0;
         for (const [key, value] of [...state.pages]) {
-          if (key.split(':')[0] === accountId || accountIdsIn(value).has(accountId)) {
+          if (
+            key.slice(0, key.lastIndexOf(':')) === accountId ||
+            accountIdsIn(value).has(accountId)
+          ) {
             state.pages.delete(key);
             dropped += 1;
           }
@@ -303,7 +306,10 @@ export function makeFakes() {
       eraseAccount: async (accountId) => {
         state.lastTeam.delete(accountId);
         for (const [key, value] of [...state.pages]) {
-          if (key.split(':')[0] === accountId || accountIdsIn(value).has(accountId)) {
+          if (
+            key.slice(0, key.lastIndexOf(':')) === accountId ||
+            accountIdsIn(value).has(accountId)
+          ) {
             state.pages.delete(key);
           }
         }

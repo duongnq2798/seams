@@ -60,8 +60,11 @@ export function readSweepRecord(value: unknown): SweepRecord | null {
   };
 }
 
-/** `page:<accountId>:<teamId>` -> the account that owns the cached page. */
-const pageOwner = (key: string) => key.slice('page:'.length).split(':')[0] ?? '';
+/**
+ * `page:<accountId>:<teamId>` -> the account that owns the cached page. Account IDs can hold a
+ * colon ("712020:<uuid>"); team IDs are UUIDs, so the owner is everything before the last colon.
+ */
+const pageOwner = (key: string) => key.slice('page:'.length, key.lastIndexOf(':'));
 
 export class KvsState implements StatePort {
   constructor(private readonly store: KeyValue) {}

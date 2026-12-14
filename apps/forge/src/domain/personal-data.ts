@@ -46,13 +46,16 @@ export function isReportable(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '' && value !== ERASED_ACCOUNT;
 }
 
-/** Every reportable string stored under a key ending in "accountId" (any case), at any depth. */
+/**
+ * Every reportable string stored under a key ending in "accountId" or "assignee" (any case), at
+ * any depth. Cached seams keep `waitingOnAssignee` as well as contacts.
+ */
 export function accountIdsIn(value: unknown, out: Set<string> = new Set()): Set<string> {
   if (Array.isArray(value)) {
     for (const item of value) accountIdsIn(item, out);
   } else if (value !== null && typeof value === 'object') {
     for (const [key, item] of Object.entries(value)) {
-      if (/accountid$/i.test(key)) {
+      if (/(accountid|assignee)$/i.test(key) && typeof item === 'string') {
         if (isReportable(item)) out.add(item);
       } else {
         accountIdsIn(item, out);

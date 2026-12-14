@@ -31,6 +31,16 @@ describe('accountIdsIn', () => {
   });
 });
 
+describe('accountIdsIn, assignees', () => {
+  // Final review: cached seams keep the assignee of the item another team waits on.
+  it('finds the account ID a cached seam keeps as the assignee waited on', () => {
+    const page = {
+      seams: [{ waitingOnAssignee: '712020:aaaa-bbbb', contact: { accountId: null } }],
+    };
+    expect([...accountIdsIn(page)]).toEqual(['712020:aaaa-bbbb']);
+  });
+});
+
 describe('collectAccounts', () => {
   it('keeps each account once with its newest time, sorted, and reads bad times as now', () => {
     expect(

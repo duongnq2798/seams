@@ -62,6 +62,20 @@ describe('KvsState', () => {
     expect(ERASED_ACCOUNT).toBe('erased-account');
   });
 
+  // Final review: Atlassian account IDs can hold a colon ("712020:<uuid>").
+  it('reads and erases the owner of a cached page whose account ID holds a colon', async () => {
+    const store = memory();
+    const state = new KvsState(store);
+    const gone = '712020:0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0';
+    const team = '1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d';
+    await state.saveCachedPage(`${gone}:${team}`, { builtAt: '2026-12-13T00:00:00.000Z' });
+    expect(await state.personalEntries()).toEqual([
+      { accountId: gone, updatedAt: '2026-12-13T00:00:00.000Z' },
+    ]);
+    await state.eraseAccount(gone);
+    expect([...store.data.keys()]).toEqual([]);
+  });
+
   it('keeps the last personal data report', async () => {
     const state = new KvsState(memory());
     expect(await state.lastReport()).toBeNull();
