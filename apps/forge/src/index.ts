@@ -1,5 +1,5 @@
 import Resolver from '@forge/resolver';
-import { type Call, pageCalls } from './handlers/resolvers';
+import { type Call, pageCalls, panelCalls } from './handlers/resolvers';
 import { forgeDeps } from './infra/deps';
 import { ensureSchema } from './infra/forge-sql';
 import { sweepAsks } from './services/sweep';
@@ -13,6 +13,7 @@ function resolverOf(calls: Record<string, (call: Call) => Promise<unknown>>) {
 }
 
 export const pageResolver = resolverOf(pageCalls(forgeDeps));
+export const panelResolver = resolverOf(panelCalls(forgeDeps));
 
 export async function hourlySweep(): Promise<void> {
   await sweepAsks(forgeDeps());

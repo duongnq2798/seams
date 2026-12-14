@@ -14,3 +14,11 @@ export function appIdOf(ari: string): string | null {
   const m = new RegExp(`app/(${UUID})`, 'i').exec(ari);
   return m?.[1] ?? null;
 }
+
+export const UUID_RE = TEAM_ID_RE;
+export const ISSUE_ID_RE = /^\d{1,18}$/;
+export const ISSUE_KEY_RE = /^[A-Z][A-Z0-9_]+-\d+$/;
+
+/** A Jira work item's ARI, which the graph uses as its node id. */
+export const issueAri = (cloudId: string, issueId: string) =>
+  `ari:cloud:jira:${cloudId}:issue/${issueId}`;

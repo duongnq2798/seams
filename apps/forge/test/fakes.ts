@@ -17,6 +17,17 @@ export const NOW = '2026-12-14T10:00:00.000Z';
 
 const okRows = <T>(rows: T[]): GraphResult<T> => ({ ok: true, rows, partial: false });
 
+export const CLOUD = '0b0c0d0e-0000-4000-8000-000000000009';
+
+/** A Q_ITEM_TEAMS row: the team that owns the item. */
+export const ownerCells = (team: TeamRef): CypherRow => ({
+  t: {
+    ari: `ari:cloud:identity::team/${team.id}`,
+    type: 'AtlassianTeam',
+    data: { displayName: team.name },
+  },
+});
+
 /** A blocked_by/blocking-shaped row. */
 export function seamCells(mineKey: string, theirsKey: string, team: TeamRef = ECHO): CypherRow {
   return {
@@ -71,6 +82,7 @@ export function makeFakes() {
   const state = {
     lastTeam: new Map<string, string>(),
     pages: new Map<string, unknown>(),
+    saveError: null as Error | null,
     settings: { staleDays: 3 } as Settings,
   };
   let ids = 0;
@@ -170,6 +182,7 @@ export function makeFakes() {
       },
       cachedPage: async (key) => state.pages.get(key),
       saveCachedPage: async (key, value) => {
+        if (state.saveError) throw state.saveError;
         state.pages.set(key, value);
       },
       dropCachedPage: async (key) => {

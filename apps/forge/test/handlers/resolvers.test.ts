@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { timeZoneFrom } from '../../src/handlers/context';
-import { pageCalls } from '../../src/handlers/resolvers';
+import { pageCalls, panelCalls } from '../../src/handlers/resolvers';
 import { GENERIC_ERROR } from '../../src/handlers/respond';
 import { PICK_TEAM } from '../../src/services/errors';
-import { ME, makeFakes, PULSE } from '../fakes';
+import { CLOUD, ME, makeFakes, PULSE } from '../fakes';
 
 const ctx = { accountId: ME };
 
@@ -43,5 +43,27 @@ describe('timeZoneFrom', () => {
     expect(timeZoneFrom('Mars/Olympus')).toBe('UTC');
     expect(timeZoneFrom(7)).toBe('UTC');
     expect(timeZoneFrom('x'.repeat(80))).toBe('UTC');
+  });
+});
+
+describe('panel resolver', () => {
+  it('reads the work item from the trusted context, never the payload', async () => {
+    const f = makeFakes();
+    const calls = panelCalls(() => f.deps);
+    const context = {
+      accountId: ME,
+      cloudId: CLOUD,
+      extension: { issue: { id: '10038', key: 'APP-38' } },
+    };
+    expect(await calls.getPanel?.({ payload: { issueKey: 'EVIL-1' }, context })).toMatchObject({
+      ok: true,
+      data: { issueKey: 'APP-38', state: 'no_team' },
+    });
+    expect(await calls.getPanel?.({ payload: {}, context: { accountId: ME } })).toEqual({
+      ok: false,
+      error: 'Open Seams from a work item.',
+    });
+    expect(typeof calls.askDraft).toBe('function');
+    expect(typeof calls.sendAsk).toBe('function');
   });
 });
