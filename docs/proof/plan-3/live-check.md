@@ -26,3 +26,7 @@ Date: 14 Dec 2026, about 05:05 to 05:25 UTC. Environment: development, installed
 ## Masking note
 
 The site is called "the development site" and the person "the admin". No hostname, cloud id, account id or email appears in this file or in the images. Item keys are demo keys.
+
+## Old demo project removed from the trash (14 Dec 2026, approved in chat)
+
+Jira admin settings → Spaces → Trash held "Seams demo" (SEAM, marked for deletion by Seams on 14 Dec) beside two other apps' spaces. Only SEAM was deleted (Delete now → Delete); Jira answered "We're deleting your space" and the trash then listed only the other two. The Seams page for AWS Support afterwards shows the map with no "rows with errors" note (`map-after-trash.png`). The note came from the graph still returning the trashed project's items; a fresh site never has one.
