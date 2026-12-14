@@ -123,4 +123,14 @@ export class JiraDemo implements DemoPort {
     });
     if (reply.status !== 404) check(reply, 'project delete');
   }
+
+  async isAdmin(): Promise<boolean> {
+    const body = obj(
+      check(
+        await this.user.request(route`/rest/api/3/mypermissions?permissions=ADMINISTER`),
+        'permission check',
+      ),
+    );
+    return obj(obj(body.permissions).ADMINISTER).havePermission === true;
+  }
 }

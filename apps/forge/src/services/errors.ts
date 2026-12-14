@@ -59,3 +59,6 @@ export const DEMO_LOADED = (key: string) =>
   `A Seams demo is already loaded in ${key}. Remove it first.`;
 export const NO_DEMO = 'There is no Seams demo to remove.';
 export const DEMO_NOT_STARTED = 'Press Load demo to start.';
+
+export const ADMINS_ONLY = 'Only Jira admins can change Seams settings or the demo.';
+export const BAD_DAYS = 'Pick a whole number of days from 1 to 30.';

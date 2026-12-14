@@ -1,6 +1,6 @@
 import { kvs } from '@forge/kvs';
 import { type DemoState, readDemoState } from '../domain/demo-state';
-import type { Settings, StatePort } from '../ports';
+import type { Settings, StatePort, SweepRecord } from '../ports';
 
 /** A key-value store with the calls Seams uses; @forge/kvs in production. */
 export interface KeyValue {
@@ -26,6 +26,23 @@ export function readSettings(value: unknown): Settings {
   return typeof days === 'number' && Number.isInteger(days) && days >= 1 && days <= 30
     ? { staleDays: days }
     : DEFAULT_SETTINGS;
+}
+
+export function readSweepRecord(value: unknown): SweepRecord | null {
+  const r = value as Partial<SweepRecord> | undefined;
+  const counts = [r?.checked, r?.changed, r?.failed, r?.deleted];
+  if (!r || !counts.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0)) {
+    return null;
+  }
+  if (typeof r.complete !== 'boolean' || typeof r.finishedAt !== 'string') return null;
+  return {
+    checked: r.checked as number,
+    changed: r.changed as number,
+    failed: r.failed as number,
+    deleted: r.deleted as number,
+    complete: r.complete,
+    finishedAt: r.finishedAt,
+  };
 }
 
 export class KvsState implements StatePort {
@@ -66,5 +83,17 @@ export class KvsState implements StatePort {
 
   async clearDemo(): Promise<void> {
     await this.store.delete('demo');
+  }
+
+  async saveSettings(settings: Settings): Promise<void> {
+    await this.store.set('settings', settings);
+  }
+
+  async lastSweep(): Promise<SweepRecord | null> {
+    return readSweepRecord(await this.store.get('sweep:last'));
+  }
+
+  async saveLastSweep(record: SweepRecord): Promise<void> {
+    await this.store.set('sweep:last', record);
   }
 }

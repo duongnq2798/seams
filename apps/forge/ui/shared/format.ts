@@ -1,5 +1,7 @@
 import type { SeamKind } from '@seams/core';
 import { SIGNATURE } from '../../src/domain/adf';
+import type { SweepRecord } from '../../src/ports';
+import type { DemoStatus, DemoSync } from '../../src/services/demo';
 import { NOT_RECORDED } from '../../src/services/errors';
 import type {
   AskView,
@@ -160,4 +162,33 @@ export function panelIntro(
       ? ` Join ${p.team.name} to ask other teams from here.`
       : '';
   return `Owned by ${p.team.name}.${join}`;
+}
+
+/** "A", "A and B", "A, B and C". */
+export function listText(names: readonly string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+export function demoText(s: DemoStatus): string {
+  if (s.phase === 'none') return 'No demo loaded.';
+  if (s.phase === 'loading') {
+    return `Loading the demo into ${s.projectKey}: ${s.done} of ${s.total} steps.`;
+  }
+  return `Demo loaded in project ${s.projectKey}, across ${listText(s.teams)}.`;
+}
+
+export function syncText(s: DemoSync | null): string {
+  if (!s) return '';
+  if (s.seen >= s.total) {
+    return `The Teamwork Graph shows all ${s.total} demo links between teams. Open Seams to see them.`;
+  }
+  return `The Teamwork Graph shows ${s.seen} of ${s.total} demo links between teams so far. New links take a few minutes to arrive.`;
+}
+
+export function sweepText(r: SweepRecord | null, nowMs: number): string {
+  if (!r) return 'No ask check has run yet.';
+  const failed = r.failed > 0 ? `, ${r.failed} could not be read` : '';
+  const rest = r.complete ? '' : ' The hourly check does the rest.';
+  return `Last check ${ageText(r.finishedAt, nowMs)} ago: ${r.checked} asks checked, ${r.changed} changed${failed}.${rest}`;
 }

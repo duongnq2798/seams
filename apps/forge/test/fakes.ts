@@ -9,6 +9,7 @@ import type {
   Member,
   Profile,
   Settings,
+  SweepRecord,
 } from '../src/ports';
 import type { QueryName } from '../src/queries/cypher';
 
@@ -87,6 +88,7 @@ export function makeFakes() {
     saveError: null as Error | null,
     settings: { staleDays: 3 } as Settings,
     demo: null as DemoState | null,
+    lastSweep: null as SweepRecord | null,
   };
   let ids = 0;
   const demo = {
@@ -103,6 +105,7 @@ export function makeFakes() {
     assignRefused: new Set<string>(),
     /** The next call of this operation throws once. */
     failOn: null as string | null,
+    admin: true,
   };
   const failOnce = (op: string) => {
     if (demo.failOn === op) {
@@ -218,6 +221,15 @@ export function makeFakes() {
         state.pages.delete(key);
       },
       settings: async () => state.settings,
+      saveSettings: async (value) => {
+        if (state.saveError) throw state.saveError;
+        state.settings = { ...value };
+      },
+      lastSweep: async () => state.lastSweep,
+      saveLastSweep: async (value) => {
+        if (state.saveError) throw state.saveError;
+        state.lastSweep = { ...value };
+      },
       demo: async () => (state.demo ? structuredClone(state.demo) : null),
       saveDemo: async (value) => {
         state.demo = structuredClone(value);
@@ -227,6 +239,7 @@ export function makeFakes() {
       },
     },
     demo: {
+      isAdmin: async () => demo.admin,
       keyTaken: async (key) => {
         demo.calls.push({ op: 'keyTaken', args: [key] });
         return demo.taken.has(key);

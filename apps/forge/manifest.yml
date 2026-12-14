@@ -11,6 +11,7 @@ permissions:
     - read:graph:user:atlassian
     - read:graph:team:atlassian
     - read:graph:issue:jira
+    - manage:jira-configuration
 modules:
   jira:globalPage:
     - key: seams-page
@@ -25,6 +26,12 @@ modules:
         function: panel-resolver-fn
       title: Seams
       icon: resource:icons;seams.svg
+  jira:adminPage:
+    - key: seams-admin
+      resource: admin
+      resolver:
+        function: admin-resolver-fn
+      title: Seams
   scheduledTrigger:
     - key: hourly-ask-check
       function: sweep-fn
@@ -43,6 +50,8 @@ modules:
       handler: index.pageResolver
     - key: panel-resolver-fn
       handler: index.panelResolver
+    - key: admin-resolver-fn
+      handler: index.adminResolver
     - key: sweep-fn
       handler: index.hourlySweep
       timeoutSeconds: 300
@@ -55,3 +64,5 @@ resources:
     path: static/panel
   - key: icons
     path: assets/icons
+  - key: admin
+    path: static/admin

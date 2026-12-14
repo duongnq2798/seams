@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { timeZoneFrom } from '../../src/handlers/context';
-import { pageCalls, panelCalls } from '../../src/handlers/resolvers';
+import { adminCalls, pageCalls, panelCalls } from '../../src/handlers/resolvers';
 import { GENERIC_ERROR } from '../../src/handlers/respond';
-import { PICK_TEAM } from '../../src/services/errors';
+import { ADMINS_ONLY, PICK_TEAM } from '../../src/services/errors';
 import { CLOUD, ME, makeFakes, PULSE } from '../fakes';
 
 const ctx = { accountId: ME };
@@ -65,5 +65,31 @@ describe('panel resolver', () => {
     });
     expect(typeof calls.askDraft).toBe('function');
     expect(typeof calls.sendAsk).toBe('function');
+  });
+});
+
+describe('admin resolver', () => {
+  it('refuses someone who is not a Jira admin before doing anything', async () => {
+    const f = makeFakes();
+    f.demo.admin = false;
+    const calls = adminCalls(() => f.deps);
+    expect(await calls.startDemo?.({ payload: {}, context: ctx })).toEqual({
+      ok: false,
+      error: ADMINS_ONLY,
+    });
+    expect(f.demo.calls).toEqual([]);
+  });
+
+  it('reads the admin view and saves settings for an admin', async () => {
+    const f = makeFakes();
+    const calls = adminCalls(() => f.deps);
+    expect(await calls.getAdmin?.({ payload: {}, context: ctx })).toMatchObject({
+      ok: true,
+      data: { settings: { staleDays: 3 } },
+    });
+    expect(await calls.saveSettings?.({ payload: { staleDays: 4 }, context: ctx })).toEqual({
+      ok: true,
+      data: { staleDays: 4 },
+    });
   });
 });

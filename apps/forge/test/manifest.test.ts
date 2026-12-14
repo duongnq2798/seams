@@ -41,6 +41,7 @@ describe('manifest', () => {
       'read:graph:user:atlassian',
       'read:graph:team:atlassian',
       'read:graph:issue:jira',
+      'manage:jira-configuration',
     ]);
   });
 
@@ -71,5 +72,13 @@ describe('manifest', () => {
         { key: 'icons', path: 'assets/icons' },
       ]),
     );
+  });
+  it('declares the admin page with its own resolver', () => {
+    expect(manifest.modules['jira:adminPage']?.[0]).toMatchObject({
+      key: 'seams-admin',
+      resource: 'admin',
+      resolver: { function: 'admin-resolver-fn' },
+    });
+    expect(manifest.resources).toContainEqual({ key: 'admin', path: 'static/admin' });
   });
 });

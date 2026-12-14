@@ -144,4 +144,20 @@ describe('JiraDemo', () => {
     const refused = new FakeJira().on('DELETE /rest/api/3/project/SEAM', { status: 403, body: {} });
     await expect(new JiraDemo(refused.as).deleteProject('SEAM')).rejects.toThrow();
   });
+  it('asks Jira whether the viewer is a Jira admin', async () => {
+    const yes = new FakeJira().on('GET /rest/api/3/mypermissions', {
+      status: 200,
+      body: { permissions: { ADMINISTER: { havePermission: true } } },
+    });
+    expect(await new JiraDemo(yes.as).isAdmin()).toBe(true);
+    expect(yes.calls[0]).toMatchObject({
+      as: 'user',
+      path: '/rest/api/3/mypermissions?permissions=ADMINISTER',
+    });
+    const no = new FakeJira().on('GET /rest/api/3/mypermissions', {
+      status: 200,
+      body: { permissions: { ADMINISTER: { havePermission: false } } },
+    });
+    expect(await new JiraDemo(no.as).isAdmin()).toBe(false);
+  });
 });

@@ -123,6 +123,19 @@ export interface DemoPort {
   link(blockerKey: string, blockedKey: string): Promise<void>;
   /** Moves the project to the Jira trash; a missing project is fine. As the app. */
   deleteProject(key: string): Promise<void>;
+  /** True when the viewer has the Administer Jira permission. As the viewer. */
+  isAdmin(): Promise<boolean>;
+}
+
+/** The last ask check (KVS `sweep:last`). */
+export interface SweepRecord {
+  checked: number;
+  changed: number;
+  failed: number;
+  deleted: number;
+  /** False when time ran out before every unresolved ask was read. */
+  complete: boolean;
+  finishedAt: string;
 }
 
 export interface StatePort {
@@ -135,6 +148,9 @@ export interface StatePort {
   demo(): Promise<DemoState | null>;
   saveDemo(state: DemoState): Promise<void>;
   clearDemo(): Promise<void>;
+  saveSettings(settings: Settings): Promise<void>;
+  lastSweep(): Promise<SweepRecord | null>;
+  saveLastSweep(record: SweepRecord): Promise<void>;
 }
 
 export interface Deps {

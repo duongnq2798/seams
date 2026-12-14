@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit && npm run build:ui",
-    "build:ui": "tsc -p ui/tsconfig.json --noEmit && vite build --config ui/vite.config.ts --mode page && vite build --config ui/vite.config.ts --mode panel"
+    "build:ui": "tsc -p ui/tsconfig.json --noEmit && vite build --config ui/vite.config.ts --mode page && vite build --config ui/vite.config.ts --mode panel && vite build --config ui/vite.config.ts --mode admin"
   },
   "dependencies": {
     "@forge/api": "8.5.0",

@@ -64,4 +64,24 @@ describe('KvsState', () => {
     await state.clearDemo();
     expect(store.data.has('demo')).toBe(false);
   });
+  it('saves settings and the last ask check, and forgets a record that does not fit', async () => {
+    const store = memory();
+    const state = new KvsState(store);
+    await state.saveSettings({ staleDays: 5 });
+    expect(await state.settings()).toEqual({ staleDays: 5 });
+    expect(await state.lastSweep()).toBeNull();
+    const record = {
+      checked: 3,
+      changed: 1,
+      failed: 0,
+      deleted: 0,
+      complete: true,
+      finishedAt: '2026-12-14T10:00:00.000Z',
+    };
+    await state.saveLastSweep(record);
+    expect(await state.lastSweep()).toEqual(record);
+    expect(store.data.has('sweep:last')).toBe(true);
+    store.data.set('sweep:last', { checked: 'x' });
+    expect(await state.lastSweep()).toBeNull();
+  });
 });

@@ -6,13 +6,17 @@ import {
   askText,
   contactText,
   coverageText,
+  demoText,
   durationText,
   endsDialog,
+  listText,
   oldestFirst,
   panelIntro,
   previewText,
   relationText,
   seamTags,
+  sweepText,
+  syncText,
   updatedText,
   waitTone,
   withTeam,
@@ -159,6 +163,48 @@ describe('format', () => {
     );
     expect(panelIntro({ issueKey: 'APP-1', team, canAsk: false, seams: weWait, state: 'ok' })).toBe(
       'Owned by Team Pulse. Join Team Pulse to ask other teams from here.',
+    );
+  });
+  it('writes the admin page lines', () => {
+    expect(listText(['A'])).toBe('A');
+    expect(listText(['A', 'B', 'C'])).toBe('A, B and C');
+    expect(demoText({ phase: 'none', projectKey: null, done: 0, total: 57, teams: [] })).toBe(
+      'No demo loaded.',
+    );
+    expect(
+      demoText({ phase: 'loading', projectKey: 'SEAM', done: 20, total: 57, teams: ['A', 'B'] }),
+    ).toBe('Loading the demo into SEAM: 20 of 57 steps.');
+    expect(
+      demoText({
+        phase: 'ready',
+        projectKey: 'SEAM',
+        done: 57,
+        total: 57,
+        teams: ['Team Echo', 'Team Pulse'],
+      }),
+    ).toBe('Demo loaded in project SEAM, across Team Echo and Team Pulse.');
+    expect(syncText(null)).toBe('');
+    expect(syncText({ seen: 2, total: 6 })).toBe(
+      'The Teamwork Graph shows 2 of 6 demo links between teams so far. New links take a few minutes to arrive.',
+    );
+    expect(syncText({ seen: 6, total: 6 })).toBe(
+      'The Teamwork Graph shows all 6 demo links between teams. Open Seams to see them.',
+    );
+    expect(sweepText(null, NOW)).toBe('No ask check has run yet.');
+    const at = '2026-12-14T09:55:00.000Z';
+    expect(
+      sweepText(
+        { checked: 4, changed: 1, failed: 0, deleted: 0, complete: true, finishedAt: at },
+        NOW,
+      ),
+    ).toBe('Last check 5m ago: 4 asks checked, 1 changed.');
+    expect(
+      sweepText(
+        { checked: 9, changed: 0, failed: 2, deleted: 0, complete: false, finishedAt: at },
+        NOW,
+      ),
+    ).toBe(
+      'Last check 5m ago: 9 asks checked, 0 changed, 2 could not be read. The hourly check does the rest.',
     );
   });
 });
