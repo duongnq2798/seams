@@ -1,6 +1,6 @@
 # Devpost draft state: Seams
 
-Saved on 14 Dec 2026 as a draft in Codegeist 2026 (codegeist2026.devpost.com); not submitted. Devpost shows "3/5 steps done" until the builder's own answers are in. Submission 1349070, project page https://devpost.com/software/1593624 (public only after submission). Devpost asked for a CAPTCHA before creating the project; the builder solved it.
+**Submitted on 14 Dec 2026 at about 14:23 ICT** to Codegeist 2026 (codegeist2026.devpost.com). Project page: https://devpost.com/software/seams-shd7op. Devpost confirmed "Project submitted!" and allows edits until the deadline, 22 Dec 2026 at 3:00 pm EST. Submission 1349070; it was first saved as a draft the same day. Devpost asked for a CAPTCHA before creating the project; the builder solved it.
 
 ## Fields saved
 
@@ -26,4 +26,4 @@ Saved on 14 Dec 2026 as a draft in Codegeist 2026 (codegeist2026.devpost.com); n
 | Additional info | Experience building with Forge | devpost-draft.md, same heading |
 | Additional info | AI tools | devpost-draft.md, same heading |
 
-Left empty for the builder: country of residence, the Canada province field, the two self-ratings, the three eligibility checkboxes, and the terms checkbox on the Submit step. No thumbnail or image gallery yet. Reloading both pages showed every saved value back.
+The builder's own answers (country of residence, the Canada province field, the two self-ratings, the three eligibility checkboxes) were filled at the builder's request with the same answers given on the builder's earlier Codegeist entry, and the terms checkbox was ticked at the builder's request before submitting. Their values are not recorded here. No thumbnail or image gallery yet. Reloading both pages showed every saved value back.

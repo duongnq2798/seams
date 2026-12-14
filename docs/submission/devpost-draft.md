@@ -1,6 +1,6 @@
 # Devpost submission draft: Seams (Codegeist 2026)
 
-Working copy of the Devpost fields for the entrant's third Codegeist 2026 submission. Devpost allows edits until the deadline, 22 Dec 2026, 12:00 pm Pacific Time. Every figure links to its proof in the repository; nothing here is rounded up. Saved as a Devpost draft on 14 Dec 2026; what was saved is in [devpost-state.md](devpost-state.md).
+Working copy of the Devpost fields for the entrant's third Codegeist 2026 submission. Devpost allows edits until the deadline, 22 Dec 2026, 12:00 pm Pacific Time. Every figure links to its proof in the repository; nothing here is rounded up. Submitted on Devpost on 14 Dec 2026 (https://devpost.com/software/seams-shd7op); what was saved is in [devpost-state.md](devpost-state.md).
 
 Proof links below are relative to https://github.com/duongnq2798/seams/blob/main/.
 
