@@ -1,7 +1,7 @@
 import type { SeamKind } from '@seams/core';
 import { SIGNATURE } from '../../src/domain/adf';
 import type { LastReport } from '../../src/domain/personal-data';
-import type { SweepRecord } from '../../src/ports';
+import type { Member, SweepRecord } from '../../src/ports';
 import type { DemoStatus, DemoSync, RemoveResult } from '../../src/services/demo';
 import { NOT_RECORDED } from '../../src/services/errors';
 import type {
@@ -109,6 +109,12 @@ export function contactText(c: ContactView): string {
 }
 
 /** The ask comment as plain text, the way `askAdf` builds it. */
+/** The Ask dialog's note when the viewer is the only person who can be asked. */
+export function askNotice(recipients: readonly Member[], otherTeam: string): string | null {
+  if (recipients.some((r) => !r.self)) return null;
+  return `No one else is in ${otherTeam}. Send the ask to yourself to try Seams out.`;
+}
+
 export function previewText(name: string, message: string): string {
   const lines = message.trim() ? message.split('\n').map((line) => line.trimEnd()) : [];
   return [`Hi @${name},`, ...lines, SIGNATURE].join('\n');

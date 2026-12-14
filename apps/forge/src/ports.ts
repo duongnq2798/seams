@@ -42,6 +42,8 @@ export type CypherRow = Record<string, Cell>;
 export interface Member {
   accountId: string;
   name: string;
+  /** The viewer, offered last so a person alone in both teams can try an ask. */
+  self?: true;
 }
 
 export interface GraphPort {

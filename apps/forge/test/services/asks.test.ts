@@ -48,7 +48,10 @@ describe('askDraft', () => {
   it('suggests the contact and writes the default message', async () => {
     const draft = await askDraft({ accountId: ME, teamId: PULSE.id, seamId: SEAM }, setup().deps);
     expect(draft.suggestedAccountId).toBe('acc-alana');
-    expect(draft.recipients).toEqual([{ accountId: 'acc-alana', name: 'Alana' }]);
+    expect(draft.recipients).toEqual([
+      { accountId: 'acc-alana', name: 'Alana' },
+      { accountId: ME, name: 'You', self: true },
+    ]);
     expect(draft.message).toBe(
       'APP-38 (Team Pulse) has been blocked by this issue since 9 Dec. Could you share an ETA, or what you need from us?',
     );
@@ -66,7 +69,16 @@ describe('askDraft', () => {
     };
     f.users.profiles.set('bot-1', { accountId: 'bot-1', name: 'config bot', human: false });
     const draft = await askDraft({ accountId: ME, teamId: PULSE.id, seamId: SEAM }, f.deps);
-    expect(draft.recipients.map((r) => r.accountId)).toEqual(['acc-alana']);
+    expect(draft.recipients.map((r) => r.accountId)).toEqual(['acc-alana', ME]);
+  });
+
+  it('offers the viewer last, so a person alone in both teams can still try an ask', async () => {
+    const f = setup();
+    f.items.facts.set('API-39', facts('API-39', { assigneeAccountId: ME }));
+    f.graph.members = { ok: true, rows: [{ accountId: ME, name: 'Me' }], partial: false };
+    const draft = await askDraft({ accountId: ME, teamId: PULSE.id, seamId: SEAM }, f.deps);
+    expect(draft.suggestedAccountId).toBeNull();
+    expect(draft.recipients).toEqual([{ accountId: ME, name: 'You', self: true }]);
   });
 
   it('refuses seams where the other team waits on us, and unknown seams', async () => {
@@ -149,6 +161,15 @@ describe('sendAsk', () => {
     await loadPage({ accountId: ME, teamId: PULSE.id }, f.deps);
     const ask = await sendAsk(send(), f.deps);
     expect(ask.isDemo).toBe(true);
+  });
+});
+
+describe('sendAsk to yourself', () => {
+  it('posts and records an ask addressed to the viewer', async () => {
+    const f = setup();
+    const ask = await sendAsk(send({ recipientAccountId: ME }), f.deps);
+    expect(ask.recipientAccountId).toBe(ME);
+    expect(ask.askerAccountId).toBe(ME);
   });
 });
 

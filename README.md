@@ -42,8 +42,9 @@ Seams stores Atlassian account IDs only, reports them to Atlassian weekly and er
 ## Measured
 
 - Load demo: under a minute for 57 steps (24 work items, teams, assignees, 8 links), and all 6 links between teams in the Teamwork Graph within about a minute ([plan 2 live check](docs/proof/plan-2/live-check.md)).
+- Judges' path on a new site with two teams: installed in about 40 seconds from the installation link; Load demo under a minute, and all 4 links between the two teams in the Teamwork Graph when it finished ([fresh-site test](docs/proof/plan-3/fresh-site.md)).
 - Personal data report after upgrade: 3 accounts reported, complete, about 4 minutes after the upgrade ([plan 3 live check](docs/proof/plan-3/live-check.md)).
-- Tests: 220 (`npm run check`).
+- Tests: 229 (`npm run check`).
 
 ## Development
 

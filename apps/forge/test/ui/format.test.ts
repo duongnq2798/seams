@@ -3,6 +3,7 @@ import { NOT_RECORDED } from '../../src/services/errors';
 import {
   ageText,
   askButton,
+  askNotice,
   askText,
   contactText,
   coverageText,
@@ -270,5 +271,25 @@ describe('format', () => {
     ).toBe(
       'Last check 5m ago: 9 asks checked, 0 changed, 2 could not be read. The hourly check does the rest.',
     );
+  });
+});
+
+describe('askNotice', () => {
+  it('says only you can be asked when the other team has no one else', () => {
+    expect(askNotice([{ accountId: 'me', name: 'You', self: true }], 'Platform')).toBe(
+      'No one else is in Platform. Send the ask to yourself to try Seams out.',
+    );
+  });
+
+  it('says nothing when someone else can be asked', () => {
+    expect(
+      askNotice(
+        [
+          { accountId: 'a', name: 'Alana' },
+          { accountId: 'me', name: 'You', self: true },
+        ],
+        'Platform',
+      ),
+    ).toBeNull();
   });
 });
