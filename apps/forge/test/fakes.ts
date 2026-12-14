@@ -93,6 +93,12 @@ export function makeFakes() {
   let ids = 0;
   const demo = {
     taken: new Set<string>(),
+    /** Live projects by key. */
+    projects: new Map<string, { id: string; name: string }>(),
+    /** Items in each project, in creation order. */
+    items: new Map<string, { key: string; summary: string }[]>(),
+    /** The next call of this operation creates its items, then fails, once. */
+    partialOn: null as string | null,
     types: new Map([
       ['Epic', '10000'],
       ['Story', '10001'],
@@ -187,9 +193,9 @@ export function makeFakes() {
         const row = asks.rows.find((a) => a.id === id);
         if (row) Object.assign(row, change);
       },
-      claim: async (pairKey, nowIso) => {
+      claim: async (pairKey, nowIso, holdMs = 86_400_000) => {
         const held = asks.locks.get(pairKey);
-        if (held && Date.parse(nowIso) - Date.parse(held) < 86_400_000) return false;
+        if (held && Date.parse(nowIso) - Date.parse(held) < holdMs) return false;
         asks.locks.set(pairKey, nowIso);
         return true;
       },
@@ -248,12 +254,26 @@ export function makeFakes() {
         failOnce('createProject');
         demo.calls.push({ op: 'createProject', args: [input] });
         demo.taken.add(input.key);
+        const id = `p-${input.key}`;
+        demo.projects.set(input.key, { id, name: input.name });
+        return id;
       },
+      project: async (key) => demo.projects.get(key) ?? null,
+      issuesIn: async (projectKey) => [...(demo.items.get(projectKey) ?? [])],
       issueTypes: async () => demo.types,
       createIssues: async (projectKey, issues: readonly DemoIssueInput[]) => {
         failOnce('createIssues');
         demo.calls.push({ op: 'createIssues', args: [projectKey, issues] });
-        return issues.map(() => `${projectKey}-${++demo.issues}`);
+        const made = issues.map((i) => ({
+          key: `${projectKey}-${++demo.issues}`,
+          summary: i.summary,
+        }));
+        demo.items.set(projectKey, [...(demo.items.get(projectKey) ?? []), ...made]);
+        if (demo.partialOn === 'createIssues') {
+          demo.partialOn = null;
+          throw new Error('createIssues partly failed');
+        }
+        return made.map((m) => m.key);
       },
       setTeam: async (issueKey, fieldId, teamId) => {
         failOnce('setTeam');
@@ -267,8 +287,8 @@ export function makeFakes() {
         failOnce('link');
         demo.calls.push({ op: 'link', args: [blockerKey, blockedKey] });
       },
-      deleteProject: async (key) => {
-        demo.calls.push({ op: 'deleteProject', args: [key] });
+      deleteProject: async (idOrKey) => {
+        demo.calls.push({ op: 'deleteProject', args: [idOrKey] });
       },
     },
   };

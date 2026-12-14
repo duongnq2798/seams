@@ -10,8 +10,10 @@ import {
   stepDemo,
 } from '../../src/services/demo';
 import {
+  DEMO_BUSY,
   DEMO_LOADED,
   DEMO_NOT_STARTED,
+  KEY_REUSED,
   KEYS_TAKEN,
   NEED_TEAMS,
   NO_DEMO,
@@ -100,9 +102,71 @@ describe('Load demo', () => {
     const f = fourTeams();
     await startDemo({ accountId: ME }, f.deps);
     f.demo.taken.add('SEAM');
+    f.demo.projects.set('SEAM', { id: 'p-late', name: 'Seams demo' });
     await stepDemo(f.deps);
     expect(ops(f, 'createProject')).toHaveLength(0);
     expect(ops(f, 'createIssues').length).toBeGreaterThan(0);
+    expect(f.state.demo?.projectId).toBe('p-late');
+  });
+
+  // Review I3: the key alone does not prove the project is the demo's.
+  it('will not adopt a project that took the key but is not a Seams demo', async () => {
+    const f = fourTeams();
+    await startDemo({ accountId: ME }, f.deps);
+    f.demo.taken.add('SEAM');
+    f.demo.projects.set('SEAM', { id: 'p-real', name: 'Payments' });
+    await expect(stepDemo(f.deps)).rejects.toThrow(KEY_REUSED('SEAM'));
+    expect(ops(f, 'createIssues')).toHaveLength(0);
+  });
+
+  // Review I1: overlapping runs (a closed tab, or two admins) must not make a second set.
+  it('lets one Load demo step run at a time', async () => {
+    const f = fourTeams();
+    await startDemo({ accountId: ME }, f.deps);
+    const both = await Promise.allSettled([stepDemo(f.deps), stepDemo(f.deps)]);
+    expect(both.filter((b) => b.status === 'rejected')).toHaveLength(1);
+    expect(
+      String((both.find((b) => b.status === 'rejected') as PromiseRejectedResult).reason),
+    ).toContain(DEMO_BUSY);
+    await finish(f);
+    expect(f.demo.items.get('SEAM')).toHaveLength(24);
+    expect(f.asks.locks.size).toBe(0);
+  });
+
+  it('lets one admin start the demo, and blocks Remove demo during a step', async () => {
+    const f = fourTeams();
+    const both = await Promise.allSettled([
+      startDemo({ accountId: ME }, f.deps),
+      startDemo({ accountId: ME }, f.deps),
+    ]);
+    expect(both.filter((b) => b.status === 'rejected')).toHaveLength(1);
+    const step = stepDemo(f.deps);
+    await expect(removeDemo(f.deps)).rejects.toThrow(DEMO_BUSY);
+    await step;
+  });
+
+  // Review I2: Jira made some items but the step did not save their keys.
+  it('creates only the missing items after a batch that partly failed', async () => {
+    const f = fourTeams();
+    await startDemo({ accountId: ME }, f.deps);
+    await stepDemo(f.deps, 0); // the project
+    await stepDemo(f.deps, 0); // the epics
+    f.demo.partialOn = 'createIssues';
+    await expect(stepDemo(f.deps, 0)).rejects.toThrow('partly failed');
+    const status = await finish(f);
+    expect(status.phase).toBe('ready');
+    const summaries = (f.demo.items.get('SEAM') ?? []).map((i) => i.summary);
+    expect(summaries).toHaveLength(24);
+    expect(new Set(summaries).size).toBe(24);
+    expect(ops(f, 'link')).toHaveLength(8);
+  });
+
+  it('stops starting writes when its time is up', async () => {
+    const f = fourTeams();
+    await startDemo({ accountId: ME }, f.deps);
+    await stepDemo(f.deps, 0);
+    expect(f.state.demo?.stage).toBe('issues');
+    expect(ops(f, 'createIssues')).toHaveLength(0);
   });
 
   it('creates nothing when the admin has too few teams or the site has no Team field', async () => {
@@ -159,11 +223,42 @@ describe('Remove demo', () => {
       resolvedAt: null,
     };
     f.asks.rows.push({ ...ask, id: 'demo', isDemo: true }, { ...ask, id: 'real', isDemo: false });
-    expect(await removeDemo(f.deps)).toEqual({ projectKey: 'SEAM', asks: 1 });
-    expect(ops(f, 'deleteProject')[0]?.args).toEqual(['SEAM']);
+    expect(await removeDemo(f.deps)).toEqual({ projectKey: 'SEAM', asks: 1, trashed: true });
+    expect(ops(f, 'deleteProject')[0]?.args).toEqual(['p-SEAM']);
     expect(f.asks.rows.map((a) => a.id)).toEqual(['real']);
     expect(f.state.demo).toBeNull();
     await expect(removeDemo(f.deps)).rejects.toThrow(NO_DEMO);
+  });
+});
+
+describe('Remove demo, when the key now belongs to another project', () => {
+  // Review I3.
+  it('leaves a project alone when its id is not the demo project', async () => {
+    const f = fourTeams();
+    await startDemo({ accountId: ME }, f.deps);
+    await finish(f);
+    f.demo.projects.set('SEAM', { id: 'p-real', name: 'Seams demo' });
+    expect(await removeDemo(f.deps)).toEqual({ projectKey: 'SEAM', asks: 0, trashed: false });
+    expect(ops(f, 'deleteProject')).toHaveLength(0);
+    expect(f.state.demo).toBeNull();
+  });
+
+  it('for a demo saved before ids were kept, trashes only a project named as the demo', async () => {
+    const f = fourTeams();
+    await startDemo({ accountId: ME }, f.deps);
+    await finish(f);
+    const saved = f.state.demo;
+    if (saved) delete saved.projectId;
+    f.demo.projects.set('SEAM', { id: 'p-real', name: 'Payments' });
+    expect(await removeDemo(f.deps)).toMatchObject({ trashed: false });
+    expect(ops(f, 'deleteProject')).toHaveLength(0);
+  });
+
+  it('forgets a demo whose project was never made', async () => {
+    const f = fourTeams();
+    await startDemo({ accountId: ME }, f.deps);
+    expect(await removeDemo(f.deps)).toMatchObject({ trashed: false });
+    expect(ops(f, 'deleteProject')).toHaveLength(0);
   });
 });
 

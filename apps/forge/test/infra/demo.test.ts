@@ -23,9 +23,9 @@ describe('JiraDemo', () => {
   it('creates a company-managed software project as the app', async () => {
     const jira = new FakeJira().on('POST /rest/api/3/project', {
       status: 201,
-      body: { key: 'SEAM' },
+      body: { key: 'SEAM', id: 10042 },
     });
-    await new JiraDemo(jira.as).createProject({
+    const id = await new JiraDemo(jira.as).createProject({
       key: 'SEAM',
       name: 'Seams demo',
       leadAccountId: 'acc-me',
@@ -39,6 +39,39 @@ describe('JiraDemo', () => {
         projectTemplateKey: DEMO_TEMPLATE,
         leadAccountId: 'acc-me',
       },
+    });
+    expect(id).toBe('10042');
+  });
+
+  it('reads a live project id and name, and a missing project as none', async () => {
+    const jira = new FakeJira().on('GET /rest/api/3/project/SEAM', {
+      status: 200,
+      body: { id: '10042', key: 'SEAM', name: 'Seams demo' },
+    });
+    expect(await new JiraDemo(jira.as).project('SEAM')).toEqual({
+      id: '10042',
+      name: 'Seams demo',
+    });
+    const gone = new FakeJira().on('GET /rest/api/3/project/SEAM', { status: 404, body: {} });
+    expect(await new JiraDemo(gone.as).project('SEAM')).toBeNull();
+  });
+
+  it('lists the items already in the demo project, as the app', async () => {
+    const jira = new FakeJira().on('POST /rest/api/3/search/jql', {
+      status: 200,
+      body: {
+        issues: [
+          { key: 'SEAM-1', fields: { summary: 'Checkout revamp' } },
+          { key: 'SEAM-2', fields: {} },
+        ],
+      },
+    });
+    expect(await new JiraDemo(jira.as).issuesIn('SEAM')).toEqual([
+      { key: 'SEAM-1', summary: 'Checkout revamp' },
+    ]);
+    expect(jira.calls[0]).toMatchObject({
+      as: 'app',
+      body: { jql: 'project = "SEAM"', fields: ['summary'], maxResults: 100 },
     });
   });
 

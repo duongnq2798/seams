@@ -80,3 +80,7 @@ export const whichTeam = (teams: readonly TeamRef[]) =>
   `Which team? Your teams: ${teamList(teams)}.`;
 export const notYourTeam = (name: string, teams: readonly TeamRef[]) =>
   `You are not in a team called "${name}". Your teams: ${teamList(teams)}.`;
+export const DEMO_BUSY =
+  'Another Load demo or Remove demo is running. Wait a minute, then try again.';
+export const KEY_REUSED = (key: string) =>
+  `Another project now uses the key ${key}, so Seams leaves it alone. Press Remove demo to forget this demo, then Load demo again.`;

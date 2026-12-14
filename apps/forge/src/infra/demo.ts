@@ -4,6 +4,10 @@ import { check, type JiraAs, JiraError, ok } from './jira';
 import { list, obj, str } from './json';
 
 /** Company-managed Kanban: it has Epic, Story, Task and Bug, and the Team field works on it. */
+/** Jira sends project ids as numbers or strings. */
+const idOf = (v: unknown): string =>
+  typeof v === 'number' ? String(v) : typeof v === 'string' ? v : '';
+
 export const DEMO_TEMPLATE = 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic';
 
 export class JiraDemo implements DemoPort {
@@ -30,21 +34,54 @@ export class JiraDemo implements DemoPort {
     return str(obj(body.errors).projectKey) !== '';
   }
 
-  async createProject(input: { key: string; name: string; leadAccountId: string }): Promise<void> {
-    check(
-      await this.app.request(route`/rest/api/3/project`, {
-        method: 'POST',
-        body: {
-          key: input.key,
-          name: input.name,
-          projectTypeKey: 'software',
-          projectTemplateKey: DEMO_TEMPLATE,
-          leadAccountId: input.leadAccountId,
-          assigneeType: 'UNASSIGNED',
-        },
-      }),
-      'project create',
+  async createProject(input: {
+    key: string;
+    name: string;
+    leadAccountId: string;
+  }): Promise<string> {
+    const body = obj(
+      check(
+        await this.app.request(route`/rest/api/3/project`, {
+          method: 'POST',
+          body: {
+            key: input.key,
+            name: input.name,
+            projectTypeKey: 'software',
+            projectTemplateKey: DEMO_TEMPLATE,
+            leadAccountId: input.leadAccountId,
+            assigneeType: 'UNASSIGNED',
+          },
+        }),
+        'project create',
+      ),
     );
+    return idOf(body.id);
+  }
+
+  async project(key: string): Promise<{ id: string; name: string } | null> {
+    const reply = await this.app.request(route`/rest/api/3/project/${key}`);
+    if (reply.status === 404) return null;
+    const body = obj(check(reply, 'project read'));
+    const id = idOf(body.id);
+    return id ? { id, name: str(body.name) } : null;
+  }
+
+  async issuesIn(projectKey: string): Promise<{ key: string; summary: string }[]> {
+    const body = obj(
+      check(
+        await this.app.request(route`/rest/api/3/search/jql`, {
+          method: 'POST',
+          body: { jql: `project = "${projectKey}"`, fields: ['summary'], maxResults: 100 },
+        }),
+        'issue search',
+      ),
+    );
+    return list(body.issues).flatMap((raw) => {
+      const i = obj(raw);
+      const key = str(i.key);
+      const summary = str(obj(i.fields).summary);
+      return key && summary ? [{ key, summary }] : [];
+    });
   }
 
   async issueTypes(projectKey: string): Promise<Map<string, string>> {
@@ -117,8 +154,8 @@ export class JiraDemo implements DemoPort {
     );
   }
 
-  async deleteProject(key: string): Promise<void> {
-    const reply = await this.app.request(route`/rest/api/3/project/${key}?enableUndo=true`, {
+  async deleteProject(idOrKey: string): Promise<void> {
+    const reply = await this.app.request(route`/rest/api/3/project/${idOrKey}?enableUndo=true`, {
       method: 'DELETE',
     });
     if (reply.status !== 404) check(reply, 'project delete');

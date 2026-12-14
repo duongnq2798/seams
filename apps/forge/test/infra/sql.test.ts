@@ -104,6 +104,13 @@ describe('ask storage', () => {
     );
   });
 
+  it('lets a caller hold a short claim, such as the one-minute demo lease', async () => {
+    const { sql, seen } = runner();
+    const store = new SqlAskStore(sql, ready);
+    await store.claim('demo', '2026-12-11T10:00:00.000Z', 60_000);
+    expect(seen[0]?.params).toEqual(['demo', '2026-12-11T09:59:00.000Z']);
+  });
+
   it('reports a held claim when nothing was inserted, and releases one', async () => {
     const seen: string[] = [];
     const sql: SqlRunner = {

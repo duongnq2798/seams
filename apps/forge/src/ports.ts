@@ -99,7 +99,8 @@ export interface AskStore {
   /** Deletes the asks made on demo items; returns how many. */
   deleteDemo(): Promise<number>;
   /** Takes the 24-hour ask claim for an item pair; false when someone holds it. Atomic. */
-  claim(pairKey: string, nowIso: string): Promise<boolean>;
+  /** Takes a short-lived lock; `holdMs` is how long a lock left behind blocks others (default a day). */
+  claim(pairKey: string, nowIso: string, holdMs?: number): Promise<boolean>;
   release(pairKey: string): Promise<void>;
 }
 
@@ -117,8 +118,12 @@ export interface DemoIssueInput {
 export interface DemoPort {
   /** True when a project, live or in the trash, holds the key. As the app. */
   keyTaken(key: string): Promise<boolean>;
-  /** A company-managed software project. As the app. */
-  createProject(input: { key: string; name: string; leadAccountId: string }): Promise<void>;
+  /** A company-managed software project; returns its id. As the app. */
+  createProject(input: { key: string; name: string; leadAccountId: string }): Promise<string>;
+  /** The live project with this key, or null (none, or in the trash). As the app. */
+  project(key: string): Promise<{ id: string; name: string } | null>;
+  /** The items already in a project (up to 100). As the app. */
+  issuesIn(projectKey: string): Promise<{ key: string; summary: string }[]>;
   /** Issue type name to id. As the app. */
   issueTypes(projectKey: string): Promise<Map<string, string>>;
   /** One request; the keys come back in order. As the viewer. */
@@ -130,7 +135,7 @@ export interface DemoPort {
   /** `blockerKey` blocks `blockedKey`. As the viewer. */
   link(blockerKey: string, blockedKey: string): Promise<void>;
   /** Moves the project to the Jira trash; a missing project is fine. As the app. */
-  deleteProject(key: string): Promise<void>;
+  deleteProject(idOrKey: string): Promise<void>;
   /** True when the viewer has the Administer Jira permission. As the viewer. */
   isAdmin(): Promise<boolean>;
 }

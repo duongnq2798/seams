@@ -14,11 +14,13 @@ import {
 import { DEMO_STAGES, type DemoStage, type DemoState } from '../domain/demo-state';
 import type { Deps, Member } from '../ports';
 import {
+  DEMO_BUSY,
   DEMO_LOADED,
   DEMO_NOT_STARTED,
   errorName,
   GRAPH_FAILED,
   isConsentRequest,
+  KEY_REUSED,
   KEYS_TAKEN,
   NEED_TEAMS,
   NO_DEMO,
@@ -79,6 +81,10 @@ export async function demoStatus(d: Deps): Promise<DemoStatus> {
 
 /** Load demo, first press: picks the teams and a free key. `stepDemo` does the writes. */
 export async function startDemo(input: { accountId: string }, d: Deps): Promise<DemoStatus> {
+  return withDemoLease(d, () => start(input, d));
+}
+
+async function start(input: { accountId: string }, d: Deps): Promise<DemoStatus> {
   const existing = await d.state.demo();
   if (existing) {
     if (existing.finishedAt) throw new UserError(DEMO_LOADED(existing.projectKey));
@@ -148,11 +154,21 @@ async function advance(state: DemoState, d: Deps, members: Map<string, Member[]>
   };
   switch (state.stage) {
     case 'project': {
-      // A key that is taken now is this demo's project: its create answered too late last time.
-      if (!(await d.demo.keyTaken(state.projectKey))) {
-        await d.demo.createProject({
+      const name = demoProjectName(state.projectKey);
+      if (await d.demo.keyTaken(state.projectKey)) {
+        // Taken now: this demo's project if its create answered too late last time, and only if
+        // the live project with the key is named as the demo (and is the one made, when known).
+        const found = await d.demo.project(state.projectKey);
+        const ours =
+          found !== null &&
+          found.name === name &&
+          (!state.projectId || found.id === state.projectId);
+        if (!ours) throw new UserError(KEY_REUSED(state.projectKey));
+        state.projectId = found.id;
+      } else {
+        state.projectId = await d.demo.createProject({
           key: state.projectKey,
-          name: demoProjectName(state.projectKey),
+          name,
           leadAccountId: state.leadAccountId,
         });
       }
@@ -161,22 +177,34 @@ async function advance(state: DemoState, d: Deps, members: Map<string, Member[]>
     }
     case 'issues': {
       const batch = state.progress === 0 ? EPICS : REST;
-      const types = await d.demo.issueTypes(state.projectKey);
-      const keys = await d.demo.createIssues(
-        state.projectKey,
-        batch.map((issue) => {
-          const parentKey = issue.parent ? state.keys[issue.parent] : undefined;
-          return {
-            summary: issue.summary,
-            typeId: typeIdOf(types, issue),
-            ...(parentKey ? { parentKey } : {}),
-          };
-        }),
+      // Items Jira already made (a step that timed out, or a batch that partly failed) are reused,
+      // so a retried batch creates only what is missing. The demo project holds only demo items.
+      const made = new Map(
+        (await d.demo.issuesIn(state.projectKey)).map((i) => [i.summary, i.key] as const),
       );
-      batch.forEach((issue, i) => {
-        const key = keys[i];
+      const missing = batch.filter((issue) => {
+        const key = state.keys[issue.ref] ?? made.get(issue.summary);
         if (key) state.keys[issue.ref] = key;
+        return !key;
       });
+      if (missing.length > 0) {
+        const types = await d.demo.issueTypes(state.projectKey);
+        const keys = await d.demo.createIssues(
+          state.projectKey,
+          missing.map((issue) => {
+            const parentKey = issue.parent ? state.keys[issue.parent] : undefined;
+            return {
+              summary: issue.summary,
+              typeId: typeIdOf(types, issue),
+              ...(parentKey ? { parentKey } : {}),
+            };
+          }),
+        );
+        missing.forEach((issue, i) => {
+          const key = keys[i];
+          if (key) state.keys[issue.ref] = key;
+        });
+      }
       if (state.progress === 0) state.progress = 1;
       else moveTo('teams');
       return;
@@ -219,14 +247,37 @@ async function advance(state: DemoState, d: Deps, members: Map<string, Member[]>
   }
 }
 
-/** Up to DEMO_STEP writes; the state is saved after each, so a lost step never repeats one. */
-export async function stepDemo(d: Deps): Promise<DemoStatus> {
+/** One Load demo or Remove demo at a time; a lease left by a lost call runs out after a minute. */
+export const DEMO_LEASE = 'demo';
+export const DEMO_LEASE_MS = 60_000;
+/** A step stops starting writes after this, well inside Forge's 25 seconds. */
+export const DEMO_BUDGET_MS = 12_000;
+
+async function withDemoLease<T>(d: Deps, work: () => Promise<T>): Promise<T> {
+  if (!(await d.asks.claim(DEMO_LEASE, d.clock.now(), DEMO_LEASE_MS))) {
+    throw new UserError(DEMO_BUSY);
+  }
+  try {
+    return await work();
+  } finally {
+    await d.asks.release(DEMO_LEASE).catch(() => undefined);
+  }
+}
+
+/** Up to DEMO_STEP writes within the time budget; the state is saved after each write. */
+export async function stepDemo(d: Deps, budgetMs = DEMO_BUDGET_MS): Promise<DemoStatus> {
+  return withDemoLease(d, () => step(d, budgetMs));
+}
+
+async function step(d: Deps, budgetMs: number): Promise<DemoStatus> {
+  const started = Date.now();
   const state = await d.state.demo();
   if (!state) throw new UserError(DEMO_NOT_STARTED);
   const members = new Map<string, Member[]>();
   for (let writes = 0; writes < DEMO_STEP && state.stage !== 'done'; writes += 1) {
     await advance(state, d, members);
     await d.state.saveDemo(state);
+    if (Date.now() - started >= budgetMs) break;
   }
   if (state.stage === 'done' && !state.finishedAt) {
     state.finishedAt = d.clock.now();
@@ -237,14 +288,26 @@ export async function stepDemo(d: Deps): Promise<DemoStatus> {
 }
 
 /** Moves the demo project to the trash and deletes demo asks. Teams are not touched. */
-export async function removeDemo(d: Deps): Promise<{ projectKey: string; asks: number }> {
-  const state = await d.state.demo();
-  if (!state) throw new UserError(NO_DEMO);
-  await d.demo.deleteProject(state.projectKey);
-  const asks = await d.asks.deleteDemo();
-  await d.state.clearDemo();
-  d.log.info('demo removed', { asks });
-  return { projectKey: state.projectKey, asks };
+export async function removeDemo(
+  d: Deps,
+): Promise<{ projectKey: string; asks: number; trashed: boolean }> {
+  return withDemoLease(d, async () => {
+    const state = await d.state.demo();
+    if (!state) throw new UserError(NO_DEMO);
+    // Only the project this demo made: by id, or by the demo name for a demo saved before ids.
+    const found = await d.demo.project(state.projectKey);
+    const ours =
+      found !== null &&
+      (state.projectId
+        ? found.id === state.projectId
+        : found.name === demoProjectName(state.projectKey));
+    if (ours) await d.demo.deleteProject(found.id);
+    else d.log.warn('demo project left alone', { found: found !== null });
+    const asks = await d.asks.deleteDemo();
+    await d.state.clearDemo();
+    d.log.info('demo removed', { asks, trashed: ours });
+    return { projectKey: state.projectKey, asks, trashed: ours };
+  });
 }
 
 /** How many of the demo's cross-team links the graph returns yet (spec section 13, step 4). */

@@ -158,9 +158,9 @@ export class SqlAskStore implements AskStore {
     ]);
   }
 
-  async claim(pairKey: string, nowIso: string): Promise<boolean> {
+  async claim(pairKey: string, nowIso: string, holdMs = CLAIM_MS): Promise<boolean> {
     await this.ready();
-    const expired = new Date(Date.parse(nowIso) - CLAIM_MS).toISOString();
+    const expired = new Date(Date.parse(nowIso) - holdMs).toISOString();
     await this.sql.run('DELETE FROM ask_lock WHERE pair_key = ? AND created_at < ?', [
       pairKey,
       expired,
