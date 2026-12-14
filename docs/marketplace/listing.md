@@ -52,4 +52,17 @@ Cross-team blockers hide in links nobody looks at. Seams walks the Atlassian Tea
 
 ## Review
 
-<submission date and review ticket, Task 10>
+Submitted 14 Dec 2026 for Atlassian approval; review ticket ECOHELP-197436 (https://ecosystem.atlassian.net/browse/ECOHELP-197436).
+
+- Marketplace app 688828254 "Seams", key `com.vestiarion.seams`, partner Vestiarion, Forge app `27114371-d174-45e1-9ddd-9f866b2f70af`.
+- Make App Public wizard, as filled:
+  - Get started: Free.
+  - About app: `assets/logo-144.png`, the tagline (without the final period, which the form does not allow), summary and a shortened long description from this file; categories Project management and Software development; keywords Dependency Management, Work item Tracking, Agile Methodology, Artificial Intelligence; "App stores personal data" No (the form says to answer No when only account IDs are stored).
+  - Page design: Hero and highlights. Hero: the YouTube demo video (k8OmdLX1e8M). Highlights, each 1840 x 900: `highlight-1-map.png` "Every team boundary on one map", `highlight-2-panel.png` "Ask the right person, in one click", `highlight-3-rovo.png` "Ask Rovo what you are waiting on".
+  - Version 2.0.0 (build 2000000), Jira Cloud. Release summary "First public release: seam map, asks, work item panel and Rovo agent". License "Commercial - no charge" (the source is MIT; the source code licence link points to LICENSE). App version supported: No. Standard end user agreement (Bonterms). Documentation, privacy statement, source licence and work item tracker links point to the public repo.
+- The account owner ticked the Atlassian Marketplace Publisher Agreement and pressed Confirm.
+- Read back from the manage page afterwards: banner "This app is pending approval by Atlassian and cannot be edited" linking to ECOHELP-197436; version 2.0.0 PUBLIC with that release summary; version 2.1.0 (build 2001000) PRIVATE, released by Marketplace Hub; no pending or rejected versions.
+
+How the images were made: the entry app on the development site with the demo loaded, captured through DevTools at device scale 2 (map and panel at 1440 and 1920 CSS pixels wide, Rovo at 1920), cropped to 1840:900 and scaled down; the panel screenshot sits on a white canvas, and its "DEV" environment badge is painted out. No names other than demo users and the test bot, no email and no site address appear.
+
+The judges' installation link uses the separate entry app (`e5166bc4-8bd1-45c8-9ab9-5618ae8f761b`) and does not depend on this review.
