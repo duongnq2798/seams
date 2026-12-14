@@ -122,7 +122,7 @@ describe('ask storage', () => {
   it('reads unresolved asks and updates one', async () => {
     const { sql, seen } = runner([dbRow]);
     const store = new SqlAskStore(sql, ready);
-    expect(await store.unresolved()).toEqual([ASK]);
+    expect(await store.unresolved(null, 100)).toEqual([ASK]);
     expect(seen[0]?.statement).toContain("status IN ('open', 'answered', 'stale')");
     await store.update('a1', {
       status: 'answered',
@@ -130,5 +130,16 @@ describe('ask storage', () => {
       resolvedAt: null,
     });
     expect(seen[1]?.params).toEqual(['answered', '2026-12-10T12:00:00.000Z', null, 'a1']);
+  });
+
+  it('pages unresolved asks by creation time, then id', async () => {
+    const { sql, seen } = runner([dbRow]);
+    const store = new SqlAskStore(sql, ready);
+    await store.unresolved(null, 100);
+    expect(seen[0]?.statement).toContain('ORDER BY created_at, id LIMIT ?');
+    expect(seen[0]?.params).toEqual([100]);
+    await store.unresolved({ createdAt: ASK.createdAt, id: 'a1' }, 100);
+    expect(seen[1]?.statement).toContain('(created_at > ? OR (created_at = ? AND id > ?))');
+    expect(seen[1]?.params).toEqual([ASK.createdAt, ASK.createdAt, 'a1', 100]);
   });
 });

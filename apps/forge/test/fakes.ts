@@ -66,6 +66,7 @@ export function makeFakes() {
     rows: [] as AskRecord[],
     insertError: null as Error | null,
     locks: new Map<string, string>(),
+    unresolvedCalls: 0,
   };
   const state = {
     lastTeam: new Map<string, string>(),
@@ -130,7 +131,19 @@ export function makeFakes() {
         asks.rows.filter((a) => a.myTeamId === teamId && a.createdAt >= since),
       forPair: async (mine, theirs) =>
         asks.rows.filter((a) => a.myIssueKey === mine && a.theirIssueKey === theirs),
-      unresolved: async () => asks.rows.filter((a) => a.status !== 'resolved'),
+      unresolved: async (after, limit) => {
+        asks.unresolvedCalls += 1;
+        return asks.rows
+          .filter((a) => a.status !== 'resolved')
+          .sort((x, y) => x.createdAt.localeCompare(y.createdAt) || x.id.localeCompare(y.id))
+          .filter(
+            (a) =>
+              !after ||
+              a.createdAt > after.createdAt ||
+              (a.createdAt === after.createdAt && a.id > after.id),
+          )
+          .slice(0, limit);
+      },
       update: async (id, change) => {
         const row = asks.rows.find((a) => a.id === id);
         if (row) Object.assign(row, change);

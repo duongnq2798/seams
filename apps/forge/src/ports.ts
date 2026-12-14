@@ -70,12 +70,18 @@ export interface UsersPort {
   profiles(accountIds: readonly string[]): Promise<Map<string, Profile>>;
 }
 
+/** Where a page of unresolved asks ends: the last ask's creation time and id. */
+export interface AskCursor {
+  createdAt: string;
+  id: string;
+}
+
 export interface AskStore {
   insert(ask: AskRecord): Promise<void>;
   forTeam(myTeamId: string, sinceIso: string): Promise<AskRecord[]>;
   forPair(myIssueKey: string, theirIssueKey: string): Promise<AskRecord[]>;
-  /** Open, stale and answered asks. */
-  unresolved(): Promise<AskRecord[]>;
+  /** Open, stale and answered asks after the cursor, oldest first, at most `limit`. */
+  unresolved(after: AskCursor | null, limit: number): Promise<AskRecord[]>;
   update(
     id: string,
     change: { status: AskStatus; answeredAt: string | null; resolvedAt: string | null },

@@ -1,5 +1,5 @@
 import type { AskRecord, AskStatus, SeamKind } from '@seams/core';
-import type { AskStore } from '../ports';
+import type { AskCursor, AskStore } from '../ports';
 
 export interface SqlRunner {
   rows(statement: string, params?: unknown[]): Promise<Record<string, unknown>[]>;
@@ -128,11 +128,17 @@ export class SqlAskStore implements AskStore {
     return rows.map(askOf);
   }
 
-  async unresolved(): Promise<AskRecord[]> {
+  async unresolved(after: AskCursor | null, limit: number): Promise<AskRecord[]> {
     await this.ready();
-    const rows = await this.sql.rows(
-      "SELECT * FROM ask WHERE status IN ('open', 'answered', 'stale') ORDER BY created_at LIMIT 200",
-    );
+    const open = "status IN ('open', 'answered', 'stale')";
+    const rows = after
+      ? await this.sql.rows(
+          `SELECT * FROM ask WHERE ${open} AND (created_at > ? OR (created_at = ? AND id > ?)) ORDER BY created_at, id LIMIT ?`,
+          [after.createdAt, after.createdAt, after.id, limit],
+        )
+      : await this.sql.rows(`SELECT * FROM ask WHERE ${open} ORDER BY created_at, id LIMIT ?`, [
+          limit,
+        ]);
     return rows.map(askOf);
   }
 

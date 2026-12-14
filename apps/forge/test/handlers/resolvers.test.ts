@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { timeZoneFrom } from '../../src/handlers/context';
 import { pageCalls } from '../../src/handlers/resolvers';
 import { GENERIC_ERROR } from '../../src/handlers/respond';
 import { PICK_TEAM } from '../../src/services/errors';
@@ -33,5 +34,14 @@ describe('page resolver', () => {
     };
     const reply = await pageCalls(() => f.deps).getPage?.({ payload: {}, context: ctx });
     expect(reply).toEqual({ ok: false, error: GENERIC_ERROR });
+  });
+});
+
+describe('timeZoneFrom', () => {
+  it('keeps a real IANA zone and reads anything else as UTC', () => {
+    expect(timeZoneFrom('Asia/Ho_Chi_Minh')).toBe('Asia/Ho_Chi_Minh');
+    expect(timeZoneFrom('Mars/Olympus')).toBe('UTC');
+    expect(timeZoneFrom(7)).toBe('UTC');
+    expect(timeZoneFrom('x'.repeat(80))).toBe('UTC');
   });
 });

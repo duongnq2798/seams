@@ -51,4 +51,15 @@ describe('sweepAsks', () => {
     expect(f.asks.rows.find((a) => a.id === 'stale')?.status).toBe('stale');
     expect(f.logs.some((l) => l.level === 'warn' && l.data?.askId === 'broken')).toBe(true);
   });
+  it('checks every unresolved ask, a page at a time', async () => {
+    const f = makeFakes();
+    for (let i = 0; i < 250; i += 1) {
+      const key = `API-${i + 1}`;
+      f.asks.rows.push(ask({ id: `a${String(i).padStart(3, '0')}`, theirIssueKey: key }));
+      f.comments.waited.set(key, quiet);
+    }
+    const result = await sweepAsks(f.deps);
+    expect(result.checked).toBe(250);
+    expect(f.asks.unresolvedCalls).toBe(3);
+  });
 });

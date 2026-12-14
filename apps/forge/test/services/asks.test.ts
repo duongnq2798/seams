@@ -7,7 +7,7 @@ import {
   NOT_OPEN,
   NOT_RECORDED,
 } from '../../src/services/errors';
-import { loadPage, pageKey } from '../../src/services/page';
+import { loadPage, pageKey, type SeamView } from '../../src/services/page';
 import { facts, ME, makeFakes, PULSE, seamCells } from '../fakes';
 
 const SEAM = 'blocked_by:APP-38:API-39';
@@ -171,5 +171,16 @@ describe('defaultMessage', () => {
     ).toBe(
       'This issue is part of APP-38, an epic Team Pulse is waiting on. Could you share an ETA, or what you need from us?',
     );
+  });
+});
+describe('defaultMessage in a time zone', () => {
+  it("writes the wait's start date in the viewer's time zone", () => {
+    const seam = {
+      kind: 'blocked_by',
+      mineKey: 'APP-38',
+      since: '2026-12-08T20:00:00.000Z',
+    } as SeamView;
+    expect(defaultMessage(seam, 'Team Pulse')).toContain('since 8 Dec');
+    expect(defaultMessage(seam, 'Team Pulse', 'Asia/Ho_Chi_Minh')).toContain('since 9 Dec');
   });
 });

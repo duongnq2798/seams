@@ -41,3 +41,14 @@ export function accountIdFrom(value: unknown): string {
   }
   return value;
 }
+
+/** The viewer's IANA time zone as the browser reports it; anything else reads as UTC. */
+export function timeZoneFrom(value: unknown): string {
+  if (typeof value !== 'string' || value === '' || value.length > 64) return 'UTC';
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: value });
+    return value;
+  } catch {
+    return 'UTC';
+  }
+}
